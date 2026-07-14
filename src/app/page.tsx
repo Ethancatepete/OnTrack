@@ -4,6 +4,7 @@ import { AttentionItem } from '@/models/attention-item';
 import { Task } from '@/models/task';
 import { AttentionList, type AttentionItemView } from '@/components/attention/attention-list';
 import { ManualTaskForm } from '@/components/tasks/manual-task-form';
+import { GitHubConfig } from '@/components/connectors/github-config';
 import { DashboardHeader } from '@/components/shell/dashboard-header';
 
 export const dynamic = 'force-dynamic';
@@ -69,6 +70,8 @@ async function DashboardBody({ tenantId }: { tenantId: string }) {
       <div>
         <h2 className="mb-3 text-lg font-medium">Add a manual task</h2>
         <ManualTaskForm />
+        <h2 className="mt-6 mb-3 text-lg font-medium">GitHub connector</h2>
+        <GitHubConfig />
       </div>
     </section>
   );

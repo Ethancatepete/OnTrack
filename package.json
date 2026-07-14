@@ -12,6 +12,7 @@
     "test:unit": "vitest run tests/unit",
     "test:e2e": "playwright test",
     "worker": "tsx --env-file=.env.local src/workers/outbox-worker.ts",
+    "worker:github": "tsx --env-file=.env.local src/workers/github-sync-worker.ts",
     "seed": "tsx --env-file=.env.local scripts/seed-bootstrap-user.ts"
   },
   "dependencies": {
