@@ -6,6 +6,13 @@ import { AttentionList, type AttentionItemView } from '@/components/attention/at
 import { ManualTaskForm } from '@/components/tasks/manual-task-form';
 import { GitHubConfig } from '@/components/connectors/github-config';
 import { ContributionGraph } from '@/components/connectors/contribution-graph';
+import { CodeforcesConfig } from '@/components/connectors/codeforces-config';
+import { RatingChart } from '@/components/connectors/rating-chart';
+import { CodeforcesActivitySection } from '@/components/connectors/codeforces-activity';
+import { CodeforcesUpcomingContests } from '@/components/connectors/codeforces-upcoming-contests';
+import { LeetcodeConfig } from '@/components/connectors/leetcode-config';
+import { LeetcodeRatingChart } from '@/components/connectors/leetcode-rating-chart';
+import { LeetcodeActivitySection } from '@/components/connectors/leetcode-activity';
 import { DashboardHeader } from '@/components/shell/dashboard-header';
 
 export const dynamic = 'force-dynamic';
@@ -73,10 +80,33 @@ async function DashboardBody({ tenantId }: { tenantId: string }) {
         <ManualTaskForm />
         <h2 className="mt-6 mb-3 text-lg font-medium">GitHub connector</h2>
         <GitHubConfig />
+        <h2 className="mt-6 mb-3 text-lg font-medium">Codeforces connector</h2>
+        <CodeforcesConfig />
+        <h2 className="mt-6 mb-3 text-lg font-medium">LeetCode connector</h2>
+        <LeetcodeConfig />
       </div>
       <div className="md:col-span-2">
         <h2 className="mb-3 text-lg font-medium">Contributions</h2>
         <ContributionGraph />
+      </div>
+      <div className="md:col-span-2">
+        <h2 className="mb-3 text-lg font-medium">Codeforces rating</h2>
+        <RatingChart />
+      </div>
+      <div className="md:col-span-2">
+        <h2 className="mb-3 text-lg font-medium">Codeforces activity</h2>
+        <CodeforcesActivitySection />
+        <div className="mt-3">
+          <CodeforcesUpcomingContests />
+        </div>
+      </div>
+      <div className="md:col-span-2">
+        <h2 className="mb-3 text-lg font-medium">LeetCode rating</h2>
+        <LeetcodeRatingChart />
+      </div>
+      <div className="md:col-span-2">
+        <h2 className="mb-3 text-lg font-medium">LeetCode activity</h2>
+        <LeetcodeActivitySection />
       </div>
     </section>
   );

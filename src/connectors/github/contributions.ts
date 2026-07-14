@@ -12,6 +12,15 @@ export type ContributionCalendar = {
   longestStreak: number;
 };
 
+export type ContributionStats = {
+  totalContributions: number;
+  totalCommits: number;
+  totalIssues: number;
+  totalPullRequests: number;
+  totalPullRequestReviews: number;
+  totalRepositories: number;
+};
+
 type GraphQLResponse<T> = {
   data?: T;
   errors?: Array<{ message: string }>;
@@ -35,15 +44,73 @@ type UserData = {
   };
 };
 
+type StatsCollection = {
+  contributionCalendar: { totalContributions: number };
+  totalCommitContributions: number;
+  totalIssueContributions: number;
+  totalPullRequestContributions: number;
+  totalPullRequestReviewContributions: number;
+  totalRepositoryContributions: number;
+};
+
+type StatsUserData = {
+  user: Record<string, StatsCollection>;
+};
+
+async function githubGraphQL<T>(token: string, query: string, variables: Record<string, unknown>): Promise<T> {
+  const response = await fetch('https://api.github.com/graphql', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/vnd.github+json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ query, variables })
+  });
+
+  if (!response.ok) {
+    let detail = '';
+    try {
+      const body = (await response.json()) as { message?: string };
+      detail = body.message ?? '';
+    } catch {
+      // ignore JSON parse errors
+    }
+    throw new GitHubClientError(`GitHub GraphQL failed: ${response.status} ${detail}`, response.status);
+  }
+
+  const body = (await response.json()) as GraphQLResponse<T>;
+  if (body.errors?.length) {
+    throw new GitHubClientError(`GitHub GraphQL errors: ${body.errors.map((e) => e.message).join('; ')}`, 200);
+  }
+  if (!body.data) {
+    throw new GitHubClientError('GitHub GraphQL returned no data', 200);
+  }
+  return body.data;
+}
+
 /**
- * Fetch the authenticated user's contribution calendar for the past 365 days.
- * Uses GitHub GraphQL API — requires the PAT to have GraphQL access (default for classic PATs
- * and fine-grained PATs with "Read access to user" scope).
+ * Fetch the authenticated user's contribution calendar.
+ * - No `year`: rolling past 365 days (default).
+ * - `year` provided: that calendar year (Jan 1 to today if current year, Jan 1 to Dec 31 otherwise).
  */
-export async function fetchContributionCalendar(token: string, username: string): Promise<ContributionCalendar> {
+export async function fetchContributionCalendar(
+  token: string,
+  username: string,
+  year?: number
+): Promise<ContributionCalendar> {
   const to = new Date();
   const from = new Date(to);
-  from.setDate(from.getDate() - 365);
+  if (year !== undefined) {
+    from.setUTCFullYear(year, 0, 1);
+    from.setUTCHours(0, 0, 0, 0);
+    if (year < to.getUTCFullYear()) {
+      to.setUTCFullYear(year, 11, 31);
+      to.setUTCHours(23, 59, 59, 999);
+    }
+  } else {
+    from.setDate(from.getDate() - 365);
+  }
 
   const query = `
     query($login: String!, $from: DateTime!, $to: DateTime!) {
@@ -63,39 +130,17 @@ export async function fetchContributionCalendar(token: string, username: string)
     }
   `;
 
-  const response = await fetch('https://api.github.com/graphql', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/vnd.github+json',
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      query,
-      variables: { login: username, from: from.toISOString(), to: to.toISOString() }
-    })
+  const data = await githubGraphQL<UserData>(token, query, {
+    login: username,
+    from: from.toISOString(),
+    to: to.toISOString()
   });
 
-  if (!response.ok) {
-    let detail = '';
-    try {
-      const body = (await response.json()) as { message?: string };
-      detail = body.message ?? '';
-    } catch {
-      // ignore JSON parse errors
-    }
-    throw new GitHubClientError(`GitHub GraphQL failed: ${response.status} ${detail}`, response.status);
-  }
-
-  const body = (await response.json()) as GraphQLResponse<UserData>;
-  if (body.errors?.length) {
-    throw new GitHubClientError(`GitHub GraphQL errors: ${body.errors.map((e) => e.message).join('; ')}`, 200);
-  }
-  if (!body.data?.user?.contributionsCollection?.contributionCalendar) {
+  if (!data.user?.contributionsCollection?.contributionCalendar) {
     throw new GitHubClientError('GitHub GraphQL returned no contribution calendar', 200);
   }
 
-  const cal = body.data.user.contributionsCollection.contributionCalendar;
+  const cal = data.user.contributionsCollection.contributionCalendar;
   const days: ContributionDay[] = cal.weeks.flatMap((w) =>
     w.contributionDays.map((d) => ({ date: d.date, count: d.contributionCount }))
   );
@@ -111,7 +156,6 @@ export async function fetchContributionCalendar(token: string, username: string)
   for (let i = sorted.length - 1; i >= 0; i--) {
     const day = sorted[i];
     if (day.date === todayUtc) {
-      // today: count toward streak only if contributed
       if (day.count > 0) {
         running += 1;
       }
@@ -122,7 +166,6 @@ export async function fetchContributionCalendar(token: string, username: string)
     } else {
       if (running > longestStreak) longestStreak = running;
       if (currentStreak === 0 && running > 0) {
-        // streak that was active until today broke here
         currentStreak = running;
         running = 0;
       } else {
@@ -130,19 +173,78 @@ export async function fetchContributionCalendar(token: string, username: string)
       }
     }
   }
-  // handle streak that ran all the way to today without breaking
   if (running > 0 && currentStreak === 0) currentStreak = running;
   if (running > longestStreak) longestStreak = running;
-  // also account for today's contribution extending current streak
-  const todayCount = sorted.find((d) => d.date === todayUtc)?.count ?? 0;
-  if (todayCount > 0) {
-    // streak is still active — currentStreak already includes today via the running counter
-  }
 
   return {
     total: cal.totalContributions,
     days,
     currentStreak,
     longestStreak
+  };
+}
+
+/**
+ * Fetch all-time aggregate contribution counts (no day-by-day breakdown).
+ * GitHub's `contributionsCollection` enforces a 1-year max span between `from` and `to`,
+ * so we fan out one aliased field per calendar year (2008 → current) in a single GraphQL
+ * request and sum the results. Years the user didn't exist on GitHub contribute zero.
+ */
+export async function fetchContributionStats(token: string, username: string): Promise<ContributionStats> {
+  const currentYear = new Date().getUTCFullYear();
+  const nowIso = new Date().toISOString();
+  const years: number[] = [];
+  for (let y = 2008; y <= currentYear; y++) years.push(y);
+
+  const aliases = years.map((y) => {
+    const fromIso = new Date(Date.UTC(y, 0, 1)).toISOString();
+    const toIso = y === currentYear ? nowIso : new Date(Date.UTC(y, 11, 31, 23, 59, 59)).toISOString();
+    return `y${y}: contributionsCollection(from: "${fromIso}", to: "${toIso}") {
+        contributionCalendar { totalContributions }
+        totalCommitContributions
+        totalIssueContributions
+        totalPullRequestContributions
+        totalPullRequestReviewContributions
+        totalRepositoryContributions
+      }`;
+  }).join('\n');
+
+  const query = `
+    query($login: String!) {
+      user(login: $login) {
+        ${aliases}
+      }
+    }
+  `;
+
+  const data = await githubGraphQL<StatsUserData>(token, query, { login: username });
+  if (!data.user) {
+    throw new GitHubClientError('GitHub GraphQL returned no contribution stats', 200);
+  }
+
+  let totalContributions = 0;
+  let totalCommits = 0;
+  let totalIssues = 0;
+  let totalPullRequests = 0;
+  let totalPullRequestReviews = 0;
+  let totalRepositories = 0;
+  for (const y of years) {
+    const c = data.user[`y${y}`];
+    if (!c) continue;
+    totalContributions += c.contributionCalendar?.totalContributions ?? 0;
+    totalCommits += c.totalCommitContributions ?? 0;
+    totalIssues += c.totalIssueContributions ?? 0;
+    totalPullRequests += c.totalPullRequestContributions ?? 0;
+    totalPullRequestReviews += c.totalPullRequestReviewContributions ?? 0;
+    totalRepositories += c.totalRepositoryContributions ?? 0;
+  }
+
+  return {
+    totalContributions,
+    totalCommits,
+    totalIssues,
+    totalPullRequests,
+    totalPullRequestReviews,
+    totalRepositories
   };
 }

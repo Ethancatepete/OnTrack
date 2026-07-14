@@ -3,11 +3,20 @@
 import { useEffect, useState } from 'react';
 
 type ContributionDay = { date: string; count: number };
+type ContributionStats = {
+  totalContributions: number;
+  totalCommits: number;
+  totalIssues: number;
+  totalPullRequests: number;
+  totalPullRequestReviews: number;
+  totalRepositories: number;
+};
 type Calendar = {
   total: number;
   days: ContributionDay[];
   currentStreak: number;
   longestStreak: number;
+  stats: ContributionStats;
 };
 
 type Status = 'idle' | 'loading' | 'loaded' | 'error';
@@ -41,17 +50,30 @@ function buildGrid(days: ContributionDay[]): (ContributionDay | null)[][] {
   return grid;
 }
 
+const CURRENT_YEAR = new Date().getUTCFullYear();
+const YEAR_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: 'rolling', label: 'Last 12 months' },
+  ...Array.from({ length: CURRENT_YEAR - 2008 + 1 }, (_, i) => {
+    const y = CURRENT_YEAR - i;
+    return { value: String(y), label: String(y) };
+  })
+];
+
 export function ContributionGraph() {
   const [status, setStatus] = useState<Status>('idle');
   const [calendar, setCalendar] = useState<Calendar | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [year, setYear] = useState<string>('rolling');
 
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      setStatus('loading');
+      setStatus((prev) => (prev === 'idle' ? 'loading' : 'loading'));
       try {
-        const response = await fetch('/api/connectors/github/contributions');
+        const url = year === 'rolling'
+          ? '/api/connectors/github/contributions'
+          : `/api/connectors/github/contributions?year=${year}`;
+        const response = await fetch(url);
         const body = await response.json();
         if (!response.ok) throw new Error(body.error ?? 'Fetch failed');
         if (!cancelled) {
@@ -69,7 +91,7 @@ export function ContributionGraph() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [year]);
 
   if (status === 'loading' || status === 'idle') {
     return <p className="text-sm text-slate-600">Loading contributions…</p>;
@@ -84,15 +106,32 @@ export function ContributionGraph() {
 
   const grid = buildGrid(calendar.days);
   const monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const heading = year === 'rolling'
+    ? `${calendar.total} contributions in the last year`
+    : `${calendar.total} contributions in ${year}`;
 
   return (
     <section aria-label="GitHub contributions" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
-        <span className="font-medium">{calendar.total} contributions in the last year</span>
-        <span className="text-slate-600">Current streak: <strong>{calendar.currentStreak}</strong></span>
-        <span className="text-slate-600">Longest: <strong>{calendar.longestStreak}</strong></span>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
+          <span className="font-medium">{heading}</span>
+          <span className="text-slate-600">Current streak: <strong>{calendar.currentStreak}</strong></span>
+          <span className="text-slate-600">Longest: <strong>{calendar.longestStreak}</strong></span>
+        </div>
+        <label className="text-xs text-slate-600">
+          Year{' '}
+          <select
+            value={year}
+            onChange={(e) => setYear(e.target.value)}
+            className="ml-1 rounded border border-slate-300 bg-white px-1 py-0.5 text-xs"
+          >
+            {YEAR_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+        </label>
       </div>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto pb-2">
         <div className="inline-block">
           <div className="mb-1 flex gap-[3px] pl-6 text-[10px] text-slate-500">
             {Array.from({ length: grid[0]?.length ?? 0 }).map((_, col) => {
@@ -106,27 +145,33 @@ export function ContributionGraph() {
           </div>
           <div className="flex gap-[3px]">
             <div className="flex flex-col gap-[3px] pr-1 text-[10px] text-slate-500">
-              <span>Mon</span>
-              <span className="invisible">Wed</span>
-              <span>Wed</span>
-              <span className="invisible">Fri</span>
-              <span>Fri</span>
-              <span className="invisible">Sun</span>
+              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((label, dayIdx) => (
+                <span
+                  key={dayIdx}
+                  className={dayIdx === 1 || dayIdx === 3 || dayIdx === 5 ? '' : 'invisible'}
+                  style={{ height: 11, lineHeight: '11px' }}
+                >
+                  {label}
+                </span>
+              ))}
             </div>
-            {grid.map((row, rowIdx) => (
-              <div key={rowIdx} className="flex flex-col gap-[3px]">
-                {row.map((day, colIdx) => (
-                  <div
-                    key={colIdx}
-                    title={day ? `${day.date}: ${day.count} contribution${day.count === 1 ? '' : 's'}` : ''}
-                    style={{
-                      width: 11,
-                      height: 11,
-                      backgroundColor: day ? bucketColor(day.count) : 'transparent',
-                      borderRadius: 2
-                    }}
-                  />
-                ))}
+            {Array.from({ length: grid[0]?.length ?? 0 }).map((_, weekIdx) => (
+              <div key={weekIdx} className="flex flex-col gap-[3px]">
+                {Array.from({ length: 7 }).map((_, dayIdx) => {
+                  const day = grid[dayIdx]?.[weekIdx] ?? null;
+                  return (
+                    <div
+                      key={dayIdx}
+                      title={day ? `${day.date}: ${day.count} contribution${day.count === 1 ? '' : 's'}` : ''}
+                      style={{
+                        width: 11,
+                        height: 11,
+                        backgroundColor: day ? bucketColor(day.count) : 'transparent',
+                        borderRadius: 2
+                      }}
+                    />
+                  );
+                })}
               </div>
             ))}
           </div>
@@ -138,6 +183,32 @@ export function ContributionGraph() {
           <div key={c} style={{ width: 11, height: 11, backgroundColor: bucketColor(c), borderRadius: 2 }} />
         ))}
         <span>More</span>
+      </div>
+      <div className="grid grid-cols-2 gap-x-6 gap-y-1 rounded border border-slate-200 bg-slate-50 p-3 text-xs sm:grid-cols-3">
+        <div>
+          <div className="text-slate-500">All-time contributions</div>
+          <div className="font-medium">{calendar.stats.totalContributions.toLocaleString()}</div>
+        </div>
+        <div>
+          <div className="text-slate-500">Commits</div>
+          <div className="font-medium">{calendar.stats.totalCommits.toLocaleString()}</div>
+        </div>
+        <div>
+          <div className="text-slate-500">Pull requests</div>
+          <div className="font-medium">{calendar.stats.totalPullRequests.toLocaleString()}</div>
+        </div>
+        <div>
+          <div className="text-slate-500">Issues</div>
+          <div className="font-medium">{calendar.stats.totalIssues.toLocaleString()}</div>
+        </div>
+        <div>
+          <div className="text-slate-500">PR reviews</div>
+          <div className="font-medium">{calendar.stats.totalPullRequestReviews.toLocaleString()}</div>
+        </div>
+        <div>
+          <div className="text-slate-500">Repositories created</div>
+          <div className="font-medium">{calendar.stats.totalRepositories.toLocaleString()}</div>
+        </div>
       </div>
     </section>
   );
