@@ -5,7 +5,7 @@ import { Task } from '@/models/task';
 import { OutboxEvent } from '@/models/outbox-event';
 import { IntegrationCredential } from '@/models/integration-credential';
 import { enqueueOutboxEvent } from '@/queues/outbox-queue';
-import { fetchAssignedIssues, fetchAuthenticatedUserLogin, type GitHubIssue } from './client';
+import { fetchInvolvedIssues, fetchAuthenticatedUserLogin, type GitHubIssue } from './client';
 
 export type IngestResult = { ingested: number; unchanged: number; errors: string[] };
 
@@ -17,9 +17,10 @@ export type CreateGitHubTaskInput = {
 };
 
 export function deriveTaskInput(issue: GitHubIssue): CreateGitHubTaskInput {
+  const prefix = issue.kind === 'pr' ? '[PR] ' : '';
   return {
     externalId: `${issue.repoFullName}#${issue.number}`,
-    title: issue.title,
+    title: `${prefix}${issue.title}`,
     dueAt: issue.milestoneDueAt,
     sourceUrl: issue.url
   };
@@ -44,7 +45,7 @@ export async function ingestGitHubIssues(actor: { tenantId: string; userId: stri
   let issues: GitHubIssue[];
   try {
     username = await fetchAuthenticatedUserLogin(token);
-    issues = await fetchAssignedIssues(token, username);
+    issues = await fetchInvolvedIssues(token, username);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return { ingested: 0, unchanged: 0, errors: [message] };
