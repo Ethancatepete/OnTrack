@@ -1,3 +1,75 @@
-export default function HomePage() {
-  return <h1>ToWin</h1>;
+import { auth } from '@/lib/auth';
+import { connectToDatabase } from '@/lib/db/mongodb';
+import { AttentionItem } from '@/models/attention-item';
+import { Task } from '@/models/task';
+import { AttentionList, type AttentionItemView } from '@/components/attention/attention-list';
+import { ManualTaskForm } from '@/components/tasks/manual-task-form';
+import { DashboardHeader } from '@/components/shell/dashboard-header';
+
+export const dynamic = 'force-dynamic';
+
+export default async function HomePage() {
+  const session = await auth();
+  const tenantId = (session?.user as { tenantId?: string } | undefined)?.tenantId;
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-6">
+      <DashboardHeader authenticated={Boolean(tenantId)} />
+      {!tenantId ? (
+        <section>
+          <h2 className="text-lg font-medium">Sign in</h2>
+          <p className="mt-2 text-sm text-slate-600">
+            You must be signed in to view your attention queue.
+          </p>
+        </section>
+      ) : (
+        <DashboardBody tenantId={tenantId} />
+      )}
+    </div>
+  );
+}
+
+async function DashboardBody({ tenantId }: { tenantId: string }) {
+  await connectToDatabase();
+  const [attention, tasks] = await Promise.all([
+    AttentionItem.find({ tenantId, status: 'active' }).sort({ priority: 1, createdAt: -1 }).limit(50).lean(),
+    Task.find({ tenantId, status: 'open' }).sort({ dueAt: 1 }).limit(20).lean()
+  ]);
+
+  const attentionItems: AttentionItemView[] = attention.map((item) => ({
+    _id: item._id.toString(),
+    severity: item.severity,
+    priority: item.priority,
+    reason: item.reason,
+    status: item.status,
+    taskId: item.taskId?.toString()
+  }));
+
+  return (
+    <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div>
+        <h2 className="mb-3 text-lg font-medium">What needs attention</h2>
+        <AttentionList items={attentionItems} />
+        <h3 className="mt-6 mb-2 text-sm font-medium uppercase tracking-wide text-slate-500">Open tasks</h3>
+        {tasks.length === 0 ? (
+          <p className="text-sm text-slate-600">No open tasks.</p>
+        ) : (
+          <ul className="flex flex-col gap-1 text-sm">
+            {tasks.map((task) => (
+              <li key={task._id.toString()} className="flex items-center justify-between gap-2">
+                <span>{task.title}</span>
+                <time className="text-xs text-slate-500" dateTime={task.dueAt.toISOString()}>
+                  {task.dueAt.toLocaleString()}
+                </time>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div>
+        <h2 className="mb-3 text-lg font-medium">Add a manual task</h2>
+        <ManualTaskForm />
+      </div>
+    </section>
+  );
 }

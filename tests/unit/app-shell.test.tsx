@@ -1,8 +1,20 @@
 import { render, screen } from '@testing-library/react';
-import HomePage from '@/app/page';
+import { describe, expect, test } from 'vitest';
+import { DashboardHeader } from '@/components/shell/dashboard-header';
 
-test('renders the ToWin product name', () => {
-  render(<HomePage />);
+describe('ToWin dashboard shell', () => {
+  test('renders the ToWin product name in the dashboard header', () => {
+    render(<DashboardHeader authenticated={false} />);
+    expect(screen.getByRole('heading', { name: 'ToWin' })).toBeInTheDocument();
+  });
 
-  expect(screen.getByRole('heading', { name: 'ToWin' })).toBeInTheDocument();
+  test('shows a sign-in link when unauthenticated', () => {
+    render(<DashboardHeader authenticated={false} />);
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  test('shows a sign-out link when authenticated', () => {
+    render(<DashboardHeader authenticated={true} />);
+    expect(screen.getByRole('link', { name: 'Sign out' })).toBeInTheDocument();
+  });
 });
