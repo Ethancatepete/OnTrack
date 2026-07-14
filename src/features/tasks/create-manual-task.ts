@@ -8,7 +8,7 @@ import type { CreateManualTaskInput } from './task-schema';
 export type Actor = { tenantId: string; userId: string };
 
 export async function createManualTask(actor: Actor, input: CreateManualTaskInput) {
-  const task = await inTransaction(async (session) => {
+  const { task, outboxEventId } = await inTransaction(async (session) => {
     const [created] = await Task.create(
       [
         {
@@ -38,7 +38,7 @@ export async function createManualTask(actor: Actor, input: CreateManualTaskInpu
       ],
       { session }
     );
-    await OutboxEvent.create(
+    const [outboxEvent] = await OutboxEvent.create(
       [
         {
           tenantId: actor.tenantId,
@@ -49,8 +49,10 @@ export async function createManualTask(actor: Actor, input: CreateManualTaskInpu
       ],
       { session }
     );
-    return created;
+    return { task: created, outboxEventId: outboxEvent._id.toString() };
   });
-  await enqueueOutboxEvent(task._id.toString()).catch(() => undefined);
+  await enqueueOutboxEvent(outboxEventId).catch((error) => {
+    console.error('[createManualTask] failed to enqueue outbox event', error);
+  });
   return task;
 }

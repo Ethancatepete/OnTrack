@@ -7,6 +7,6 @@ export async function enqueueOutboxEvent(eventId: string): Promise<void> {
   await outboxQueue.add(
     'process',
     { eventId },
-    { jobId: `outbox:${eventId}`, removeOnComplete: 1000, removeOnFail: 1000 }
+    { jobId: `outbox-${eventId}`, removeOnComplete: 1000, removeOnFail: 1000 }
   );
 }

@@ -5,6 +5,14 @@ import { Task } from '@/models/task';
 import { createNotification } from '@/features/notifications/create-notification';
 import { deriveTaskAttention } from '@/features/attention/derive-attention';
 import { redisConnection } from '@/queues/connection';
+import { connectToDatabase } from '@/lib/db/mongodb';
+import { loadEnv } from '@/lib/env';
+
+loadEnv();
+connectToDatabase().catch((error) => {
+  console.error('[outbox-worker] failed to connect to MongoDB', error);
+  process.exit(1);
+});
 
 export async function processOutboxEvent(eventId: string): Promise<void> {
   const event = await OutboxEvent.findOneAndUpdate(

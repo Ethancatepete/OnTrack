@@ -3,7 +3,11 @@ import { connectToDatabase, disconnectFromDatabase } from '@/lib/db/mongodb';
 import { Task } from '@/models/task';
 import { Notification } from '@/models/notification';
 
-beforeAll(connectToDatabase);
+beforeAll(async () => {
+  await connectToDatabase();
+  await Task.deleteMany({});
+  await Notification.deleteMany({});
+});
 afterAll(disconnectFromDatabase);
 
 test('allows equal external IDs only in different tenants', async () => {
