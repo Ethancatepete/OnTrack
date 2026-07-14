@@ -11,8 +11,8 @@
     "test:run": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:e2e": "playwright test",
-    "worker": "tsx src/workers/outbox-worker.ts",
-    "seed": "tsx scripts/seed-bootstrap-user.ts"
+    "worker": "tsx --env-file=.env.local src/workers/outbox-worker.ts",
+    "seed": "tsx --env-file=.env.local scripts/seed-bootstrap-user.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
