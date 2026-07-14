@@ -26,7 +26,7 @@ describe('NotificationList', () => {
     expect(screen.getByRole('button', { name: 'Acknowledge' })).toBeInTheDocument();
   });
 
-  test('does not show an active acknowledge button for already acknowledged items', () => {
+  test('hides acknowledged notifications from the list', () => {
     render(
       <NotificationList
         initialNotifications={[
@@ -40,6 +40,7 @@ describe('NotificationList', () => {
         ]}
       />
     );
-    expect(screen.getByRole('button', { name: 'Acknowledged' })).toBeDisabled();
+    expect(screen.queryByText('Done')).not.toBeInTheDocument();
+    expect(screen.getByText('Inbox is empty.')).toBeInTheDocument();
   });
 });

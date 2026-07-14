@@ -13,8 +13,8 @@ describe('ToWin dashboard shell', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
   });
 
-  test('shows a sign-out link when authenticated', () => {
+  test('shows a sign-out button when authenticated', () => {
     render(<DashboardHeader authenticated={true} />);
-    expect(screen.getByRole('link', { name: 'Sign out' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
   });
 });

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SignOutButton } from './sign-out-button';
 
 export function DashboardHeader({ authenticated }: { authenticated: boolean }) {
   return (
@@ -7,9 +8,7 @@ export function DashboardHeader({ authenticated }: { authenticated: boolean }) {
       <nav className="flex gap-4 text-sm" aria-label="Primary">
         <Link href="/" className="text-slate-700 hover:text-slate-900">Attention</Link>
         <Link href="/inbox" className="text-slate-700 hover:text-slate-900">Inbox</Link>
-        {authenticated ? (
-          <Link href="/sign-out" className="text-slate-700 hover:text-slate-900">Sign out</Link>
-        ) : (
+        {authenticated ? <SignOutButton /> : (
           <Link href="/sign-in" className="text-slate-700 hover:text-slate-900">Sign in</Link>
         )}
       </nav>

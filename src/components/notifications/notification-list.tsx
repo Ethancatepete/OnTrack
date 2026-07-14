@@ -27,13 +27,14 @@ export function NotificationList({ initialNotifications }: { initialNotification
     }
   }
 
-  if (notifications.length === 0) {
+  const visible = notifications.filter((n) => n.status !== 'acknowledged');
+  if (visible.length === 0) {
     return <p className="text-sm text-slate-600">Inbox is empty.</p>;
   }
 
   return (
     <ul aria-label="Notifications" className="flex flex-col gap-2">
-      {notifications.map((notification) => {
+      {visible.map((notification) => {
         const acknowledged = notification.status === 'acknowledged';
         return (
           <li
