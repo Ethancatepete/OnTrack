@@ -1,0 +1,34 @@
+import { z } from 'zod';
+
+const envSchema = z.object({
+  MONGODB_URI: z.string().min(1),
+  REDIS_URL: z.string().min(1),
+  AUTH_SECRET: z.string().min(32),
+  ENCRYPTION_KEY: z
+    .string()
+    .refine((value) => Buffer.from(value, 'base64').length === 32, 'ENCRYPTION_KEY must decode to exactly 32 bytes'),
+  AUTH_TRUST_HOST: z.string().optional(),
+  BOOTSTRAP_USER_EMAIL: z.string().email().optional(),
+  BOOTSTRAP_USER_PASSWORD_HASH: z.string().optional()
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+export function parseEnv(input: Record<string, string | undefined>): Env {
+  return envSchema.parse(input);
+}
+
+let cachedEnv: Env | undefined;
+
+export function loadEnv(): Env {
+  if (!cachedEnv) cachedEnv = parseEnv(process.env);
+  return cachedEnv;
+}
+
+export function setEnvForTesting(env: Env): void {
+  cachedEnv = env;
+}
+
+export function getEnv(): Env {
+  return loadEnv();
+}
