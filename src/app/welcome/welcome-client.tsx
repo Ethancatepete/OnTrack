@@ -22,6 +22,12 @@ export function WelcomeClient() {
     const slash = slashRef.current;
     const hero = heroRef.current;
 
+    // Respect reduced-motion: hide the slash, skip glitch/scroll animations
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      slash.style.display = 'none';
+      return;
+    }
+
     // Fragment title on scroll
     gsap.to(title, {
       scrollTrigger: {
@@ -88,6 +94,18 @@ export function WelcomeClient() {
     }
 
     const colors = ['#1A1A1A', '#6B6660', '#A67C52', '#D93325'];
+
+    // Respect reduced-motion: draw one static frame, no pulse loop
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+          ctx.fillStyle = colors[activity[row][col]];
+          ctx.fillRect(col * (cellSize + cellGap), row * (cellSize + cellGap), cellSize, cellSize);
+        }
+      }
+      return;
+    }
+
     let pulseCol = 0;
     let frame = 0;
     let rafId: number;
