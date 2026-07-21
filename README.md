@@ -1,12 +1,11 @@
-todo:
-
-ping your phone when streak in trouble.
-
-make mobile app + web app
-
-at least 2 hours a day
-=======
 # ToWin — Personal Agent Dashboard
+
+**TODO:**
+- Ping your phone when streak in trouble
+- Make mobile app + web app
+- At least 2 hours a day
+
+---
 
 Full-stack Next.js dashboard tracking coding activity across GitHub, Codeforces, and LeetCode. Built with MongoDB, Redis, BullMQ, and TypeScript.
 
@@ -68,6 +67,30 @@ npm run dev
 ```
 
 Then open `http://localhost:3000`.
+
+## Login Credentials (Dev)
+
+**Test user:**
+- **Email:** `test@towin.local`
+- **Password:** `test`
+
+**To create or reset this user:**
+
+```bash
+npm run seed:test
+```
+
+This script is idempotent — it creates the user if it doesn't exist, or updates the password if it does.
+
+**Original bootstrap user:**
+- Email: `owner@towin.local`
+- Password: *(set during initial seed, hash stored in `.env.local`)*
+
+**To reset the bootstrap user password:**
+
+```bash
+npm exec tsx scripts/seed-bootstrap-user.ts owner@towin.local <new-password>
+```
 
 ## Shutdown
 
