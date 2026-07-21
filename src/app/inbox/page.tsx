@@ -2,6 +2,7 @@ import { auth } from '@/lib/auth';
 import { connectToDatabase } from '@/lib/db/mongodb';
 import { Notification } from '@/models/notification';
 import { NotificationList, type NotificationView } from '@/components/notifications/notification-list';
+import { EmailPanel } from '@/components/connectors/email-panel';
 import { DashboardHeader } from '@/components/shell/dashboard-header';
 
 export const dynamic = 'force-dynamic';
@@ -38,7 +39,16 @@ export default async function InboxPage() {
       <DashboardHeader authenticated={true} />
       <section>
         <h2 className="mb-3 text-lg font-medium">Inbox</h2>
-        <NotificationList initialNotifications={view} />
+        <div className="flex flex-col gap-6">
+          <div>
+            <h3 className="mb-2 text-sm font-medium uppercase tracking-wide text-slate-500">Important emails</h3>
+            <EmailPanel />
+          </div>
+          <div>
+            <h3 className="mb-2 text-sm font-medium uppercase tracking-wide text-slate-500">Notifications</h3>
+            <NotificationList initialNotifications={view} />
+          </div>
+        </div>
       </section>
     </div>
   );

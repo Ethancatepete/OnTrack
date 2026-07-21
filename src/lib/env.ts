@@ -9,7 +9,11 @@ const envSchema = z.object({
     .refine((value) => Buffer.from(value, 'base64').length === 32, 'ENCRYPTION_KEY must decode to exactly 32 bytes'),
   AUTH_TRUST_HOST: z.string().optional(),
   BOOTSTRAP_USER_EMAIL: z.string().email().optional(),
-  BOOTSTRAP_USER_PASSWORD_HASH: z.string().optional()
+  BOOTSTRAP_USER_PASSWORD_HASH: z.string().optional(),
+  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  GOOGLE_OAUTH_REDIRECT_URI: z.string().url().optional(),
+  OPENROUTER_API_KEY: z.string().min(1).optional()
 });
 
 export type Env = z.infer<typeof envSchema>;

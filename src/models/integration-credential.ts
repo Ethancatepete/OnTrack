@@ -3,7 +3,7 @@ import { type InferSchemaType, type Model, Schema, model, models } from 'mongoos
 const integrationCredentialSchema = new Schema(
   {
     tenantId: { type: String, required: true, index: true },
-    provider: { type: String, required: true, enum: ['github', 'canvas', 'codeforces', 'leetcode', 'cses'] },
+    provider: { type: String, required: true, enum: ['github', 'canvas', 'codeforces', 'leetcode', 'cses', 'google'] },
     ciphertext: { type: String, required: true },
     iv: { type: String, required: true },
     tag: { type: String, required: true }
