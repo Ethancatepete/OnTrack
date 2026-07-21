@@ -17,6 +17,10 @@ export function WelcomeClient() {
   // Hero glitch animation
   useEffect(() => {
     if (!titleRef.current || !slashRef.current || !heroRef.current) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      slashRef.current.style.display = 'none';
+      return;
+    }
 
     const title = titleRef.current;
     const slash = slashRef.current;
@@ -141,6 +145,18 @@ export function WelcomeClient() {
 
   // Roadmap timeline observer
   useEffect(() => {
+    // Reduced motion: reveal all lines immediately, no transition
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      roadmapRefs.current.forEach((ref) => {
+        const line = ref?.querySelector('.timeline-line') as HTMLElement | null;
+        if (line) {
+          line.style.transition = 'none';
+          line.style.strokeDashoffset = '0';
+        }
+      });
+      return;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -197,7 +213,7 @@ export function WelcomeClient() {
               <div className="text-[#F5F1E8] mt-2">✓ GitHub: 47-day streak</div>
               <div className="text-[#F5F1E8]">✓ Codeforces: rating 1542</div>
               <div className="text-[#F5F1E8]">✓ LeetCode: 312 problems solved</div>
-              <div className="text-[#D93325] animate-pulse">▊</div>
+              <div className="text-[#D93325] motion-safe:animate-pulse">▊</div>
             </div>
           </div>
           <Link
