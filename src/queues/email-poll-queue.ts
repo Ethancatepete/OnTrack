@@ -8,7 +8,7 @@ export async function registerEmailPollSchedule(): Promise<void> {
     'poll',
     {},
     {
-      repeat: { every: 10 * 60 * 1000 },
+      repeat: { every: 60 * 1000 }, // 1 minute
       jobId: 'email-poll-recurring'
     }
   );

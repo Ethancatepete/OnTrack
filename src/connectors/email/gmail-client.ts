@@ -62,7 +62,9 @@ function parseSender(from: string): { sender: string; senderDomain: string } {
 
 export async function fetchUnreadEmailsSince(tenantId: string, sinceMs: number): Promise<FetchedEmail[]> {
   const gmail = await getAuthenticatedClient(tenantId);
-  const query = `is:unread after:${Math.floor(sinceMs / 1000)}`;
+  const query = `after:${Math.floor(sinceMs / 1000)}`;
+
+  console.log(`[gmail-client] tenant=${tenantId} querying Gmail: ${query}`);
 
   const listResponse = await gmail.users.messages.list({
     userId: 'me',
@@ -71,6 +73,7 @@ export async function fetchUnreadEmailsSince(tenantId: string, sinceMs: number):
   });
 
   const messages = listResponse.data.messages ?? [];
+  console.log(`[gmail-client] tenant=${tenantId} Gmail returned ${messages.length} message IDs`);
   if (messages.length === 0) return [];
 
   // Use allSettled so one failing message.get doesn't abort the entire batch
@@ -103,6 +106,12 @@ export async function fetchUnreadEmailsSince(tenantId: string, sinceMs: number):
     .filter((r): r is PromiseFulfilledResult<FetchedEmail | null> => r.status === 'fulfilled')
     .map((r) => r.value)
     .filter((d): d is FetchedEmail => d !== null);
+
+  const failedCount = results.filter((r) => r.status === 'rejected').length;
+  if (failedCount > 0) {
+    console.warn(`[gmail-client] tenant=${tenantId} ${failedCount} message fetches failed`);
+  }
+  console.log(`[gmail-client] tenant=${tenantId} successfully fetched ${details.length} emails`);
 
   return details;
 }

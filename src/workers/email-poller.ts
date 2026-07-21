@@ -15,11 +15,12 @@ connectToDatabase().catch((error) => {
   process.exit(1);
 });
 
-const POLL_LOOKBACK_MS = 15 * 60 * 1000;
+const POLL_LOOKBACK_MS = 24 * 60 * 60 * 1000; // 24 hours (temporarily extended for testing)
 const STALE_UNACK_MS = 2 * 60 * 60 * 1000;
 
 async function pollForTenant(tenantId: string): Promise<{ ingested: number; errors: number }> {
   const since = Date.now() - POLL_LOOKBACK_MS;
+  console.log(`[email-poller] tenant=${tenantId} polling for emails since ${new Date(since).toISOString()}`);
   let fetched;
   try {
     fetched = await fetchUnreadEmailsSince(tenantId, since);
@@ -30,6 +31,8 @@ async function pollForTenant(tenantId: string): Promise<{ ingested: number; erro
     }
     throw error;
   }
+
+  console.log(`[email-poller] tenant=${tenantId} fetched ${fetched.length} emails, classifying...`);
 
   let ingested = 0;
   let errors = 0;
@@ -124,4 +127,4 @@ emailPollerWorker.on('failed', (job, error) => {
   console.error('[email-poller] job failed', job?.id, error);
 });
 
-console.log('[email-poller] running, polling every 10 minutes');
+console.log('[email-poller] running, polling every 1 minute');
