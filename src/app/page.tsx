@@ -1,4 +1,5 @@
 import { auth } from '@/lib/auth';
+import { redirect } from 'next/navigation';
 import { connectToDatabase } from '@/lib/db/mongodb';
 import { AttentionItem } from '@/models/attention-item';
 import { Task } from '@/models/task';
@@ -21,19 +22,12 @@ export default async function HomePage() {
   const session = await auth();
   const tenantId = (session?.user as { tenantId?: string } | undefined)?.tenantId;
 
+  if (!tenantId) redirect('/welcome');
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-6">
-      <DashboardHeader authenticated={Boolean(tenantId)} />
-      {!tenantId ? (
-        <section>
-          <h2 className="text-lg font-medium">Sign in</h2>
-          <p className="mt-2 text-sm text-slate-600">
-            You must be signed in to view your attention queue.
-          </p>
-        </section>
-      ) : (
-        <DashboardBody tenantId={tenantId} />
-      )}
+      <DashboardHeader authenticated={true} />
+      <DashboardBody tenantId={tenantId} />
     </div>
   );
 }
