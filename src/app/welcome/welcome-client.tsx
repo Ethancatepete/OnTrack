@@ -90,6 +90,7 @@ export function WelcomeClient() {
     const colors = ['#1A1A1A', '#6B6660', '#A67C52', '#D93325'];
     let pulseCol = 0;
     let frame = 0;
+    let rafId: number;
 
     function draw() {
       if (!ctx || !canvas) return;
@@ -110,10 +111,14 @@ export function WelcomeClient() {
 
       frame++;
       if (frame % 60 === 0) pulseCol = (pulseCol + 1) % cols;
-      requestAnimationFrame(draw);
+      rafId = requestAnimationFrame(draw);
     }
 
-    draw();
+    rafId = requestAnimationFrame(draw);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+    };
   }, []);
 
   // Roadmap timeline observer
