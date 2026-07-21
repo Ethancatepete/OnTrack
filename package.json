@@ -13,12 +13,15 @@
     "test:e2e": "playwright test",
     "worker": "tsx --env-file=.env.local src/workers/outbox-worker.ts",
     "worker:github": "tsx --env-file=.env.local src/workers/github-sync-worker.ts",
-    "seed": "tsx --env-file=.env.local scripts/seed-bootstrap-user.ts"
+    "worker:email": "tsx --env-file=.env.local src/workers/email-poller.ts",
+    "seed": "tsx --env-file=.env.local scripts/seed-bootstrap-user.ts",
+    "seed:test": "tsx --env-file=.env.local scripts/reset-to-test-user.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
     "bcryptjs": "^3.0.3",
     "bullmq": "^5.80.2",
+    "googleapis": "^162.0.0",
     "ioredis": "^5.10.1",
     "mongoose": "^8.24.1",
     "next": "^15.5.0",
