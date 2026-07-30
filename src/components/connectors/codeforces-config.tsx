@@ -1,9 +1,18 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { StatusMessage } from '@/components/ui/status-message';
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
+/**
+ * The stored handle is echoed back on save rather than read from `handle`,
+ * so the confirmation reflects what the server accepted instead of whatever
+ * the user has since retyped into the field.
+ */
 export function CodeforcesConfig() {
   const [handle, setHandle] = useState('');
   const [storedHandle, setStoredHandle] = useState<string | null>(null);
@@ -52,33 +61,34 @@ export function CodeforcesConfig() {
 
   return (
     <section className="flex flex-col gap-2" aria-label="Codeforces connector">
-      <form onSubmit={onSave} className="flex flex-col gap-2">
-        <label className="flex flex-col gap-1 text-sm">
-          <span>Codeforces handle</span>
-          <input
-            name="handle"
-            type="text"
-            value={handle}
-            onChange={(e) => setHandle(e.target.value)}
-            required
-            className="rounded border border-slate-400 px-2 py-1"
-            aria-label="Codeforces handle"
-            placeholder="e.g. Errichto"
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={saveStatus === 'saving'}
-          className="self-start rounded bg-slate-900 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
-        >
+      <form onSubmit={onSave} className="flex flex-col gap-3">
+        <Field label="Codeforces handle">
+          {({ id, 'aria-describedby': describedBy }) => (
+            <Input
+              id={id}
+              aria-describedby={describedBy}
+              name="handle"
+              type="text"
+              value={handle}
+              onChange={(e) => setHandle(e.target.value)}
+              required
+              aria-label="Codeforces handle"
+              placeholder="e.g. Errichto"
+            />
+          )}
+        </Field>
+
+        <Button type="submit" size="sm" disabled={saveStatus === 'saving'} className="self-start">
           {saveStatus === 'saving' ? 'Saving…' : 'Save handle'}
-        </button>
+        </Button>
+
         {saveStatus === 'saved' ? (
-          <p role="status" className="text-xs text-slate-700">
-            Handle saved: <strong>{storedHandle}</strong>. Reload to see the rating chart.
-          </p>
+          <StatusMessage tone="success">
+            Handle saved: <strong className="font-mono text-bone">{storedHandle}</strong>. Reload to
+            see the rating chart.
+          </StatusMessage>
         ) : null}
-        {saveStatus === 'error' ? <p role="alert" className="text-xs text-red-700">{error}</p> : null}
+        {saveStatus === 'error' ? <StatusMessage tone="error">{error}</StatusMessage> : null}
       </form>
     </section>
   );

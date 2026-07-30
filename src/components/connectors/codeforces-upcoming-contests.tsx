@@ -97,32 +97,35 @@ export function CodeforcesUpcomingContests() {
   const nowSec = Math.floor(Date.now() / 1000);
 
   return (
-    <section aria-label="Codeforces upcoming contests" className="rounded border border-slate-200 bg-white">
+    <section
+      aria-label="Codeforces upcoming contests"
+      className="rounded-lg border border-[var(--border-subtle)] bg-white/[0.02]"
+    >
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="flex w-full items-center justify-between px-3 py-2 text-left text-sm font-medium text-slate-800 hover:bg-slate-50"
+        className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-sm font-medium text-bone transition-colors hover:bg-white/[0.03]"
         aria-expanded={expanded}
       >
         <span>Upcoming Codeforces contests</span>
-        <span className="text-slate-500 text-xs">
+        <span className="text-xs text-ash">
           {expanded ? '▾' : '▸'}
         </span>
       </button>
       {expanded ? (
-        <div className="border-t border-slate-200 p-3">
+        <div className="border-t border-[var(--border-subtle)] p-3">
           {status === 'loading' ? (
-            <p className="text-xs text-slate-600">Loading…</p>
+            <p className="text-xs text-ash">Loading…</p>
           ) : status === 'error' ? (
-            <p role="alert" className="text-xs text-red-700">{error ?? 'Failed to load'}</p>
+            <p role="alert" className="text-xs text-danger">{error ?? 'Failed to load'}</p>
           ) : contests.length === 0 ? (
-            <p className="text-xs text-slate-600">No upcoming contests scheduled.</p>
+            <p className="text-xs text-ash">No upcoming contests scheduled.</p>
           ) : (
             <ul className="flex flex-col gap-2">
               {contests.map((c) => (
                 <li key={c.id} className="flex flex-col gap-0.5 text-xs">
-                  <div className="font-medium text-slate-800">{c.name}</div>
-                  <div className="text-slate-600">
+                  <div className="font-medium text-bone">{c.name}</div>
+                  <div className="text-ash">
                     {formatStartTime(c.startTimeSeconds)} · {formatDuration(c.durationSeconds)} · starts {formatCountdown(c.startTimeSeconds - nowSec)}
                   </div>
                 </li>

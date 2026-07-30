@@ -208,13 +208,13 @@ export function RatingChart() {
   }, []);
 
   if (status === 'loading' || status === 'idle') {
-    return <p className="text-sm text-slate-600">Loading Codeforces rating…</p>;
+    return <p className="text-sm text-ash">Loading Codeforces rating…</p>;
   }
   if (status === 'error') {
-    return <p role="alert" className="text-sm text-red-700">{error ?? 'Failed to load'}</p>;
+    return <p role="alert" className="text-sm text-danger">{error ?? 'Failed to load'}</p>;
   }
   if (!data) {
-    return <p className="text-sm text-slate-600">Save your Codeforces handle above to see the rating chart.</p>;
+    return <p className="text-sm text-ash">Save your Codeforces handle above to see the rating chart.</p>;
   }
 
   const { points, stats, userInfo, handle } = data;
@@ -234,16 +234,20 @@ export function RatingChart() {
         <span className="font-medium" style={{ color: rankColor(stats.rank) }}>
           {handle} — {stats.currentRating ?? 'unrated'} ({stats.rank ?? 'unrated'})
         </span>
-        <span className="text-slate-600">Max: <strong>{stats.maxRating ?? '—'}</strong></span>
-        <span className="text-slate-600">Contests: <strong>{stats.contestCount}</strong></span>
-        <span className="text-slate-600">Best rank: <strong>{stats.bestRank ?? '—'}</strong></span>
-        {userInfo.organization ? <span className="text-slate-600">{userInfo.organization}</span> : null}
+        <span className="text-ash">Max: <strong className="text-bone">{stats.maxRating ?? '—'}</strong></span>
+        <span className="text-ash">Contests: <strong className="text-bone">{stats.contestCount}</strong></span>
+        <span className="text-ash">Best rank: <strong className="text-bone">{stats.bestRank ?? '—'}</strong></span>
+        {userInfo.organization ? <span className="text-ash">{userInfo.organization}</span> : null}
       </div>
 
       {points.length === 0 ? (
-        <p className="text-sm text-slate-600">No rated contests yet.</p>
+        <p className="text-sm text-ash">No rated contests yet.</p>
       ) : (
-        <div className="overflow-x-auto pb-2">
+        // The rank-tier bands are the defining feature of the real Codeforces
+        // rating chart and only read correctly against a light ground, so the
+        // chart sits on its own pale panel — a deliberate inset rather than an
+        // un-themed leftover.
+        <div className="overflow-x-auto rounded-lg bg-[#f6f7f9] p-2 pb-3">
           <svg
             width={chart.width}
             height={chart.height}
@@ -375,43 +379,43 @@ export function RatingChart() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-x-6 gap-y-1 rounded border border-slate-200 bg-slate-50 p-3 text-xs sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-1 rounded-lg border border-[var(--border-subtle)] bg-white/[0.02] p-3 text-xs sm:grid-cols-3">
         <div>
-          <div className="text-slate-500">Solved (distinct)</div>
+          <div className="text-ash">Solved (distinct)</div>
           <div className="font-medium">{stats.solvedTotal}</div>
         </div>
         <div>
-          <div className="text-slate-500">AC streak (days)</div>
+          <div className="text-ash">AC streak (days)</div>
           <div className="font-medium">{stats.acStreak}</div>
         </div>
         <div>
-          <div className="text-slate-500">Longest AC streak</div>
+          <div className="text-ash">Longest AC streak</div>
           <div className="font-medium">{stats.longestAcStreak}</div>
         </div>
         <div>
-          <div className="text-slate-500">Rating ups</div>
-          <div className="font-medium text-emerald-700">{stats.ratingUps}</div>
+          <div className="text-ash">Rating ups</div>
+          <div className="font-medium text-success">{stats.ratingUps}</div>
         </div>
         <div>
-          <div className="text-slate-500">Rating downs</div>
-          <div className="font-medium text-rose-700">{stats.ratingDowns}</div>
+          <div className="text-ash">Rating downs</div>
+          <div className="font-medium text-danger">{stats.ratingDowns}</div>
         </div>
         <div>
-          <div className="text-slate-500">Contribution</div>
+          <div className="text-ash">Contribution</div>
           <div className="font-medium">{userInfo.contribution >= 0 ? '+' : ''}{userInfo.contribution}</div>
         </div>
       </div>
 
       {buckets.length > 0 ? (
-        <div className="rounded border border-slate-200 bg-slate-50 p-3 text-xs">
-          <div className="mb-2 text-slate-500">Solved by problem rating</div>
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-white/[0.02] p-3 text-xs">
+          <div className="mb-2 text-ash">Solved by problem rating</div>
           <div className="flex flex-col gap-1">
             {buckets.map(([bucket, count]) => (
               <div key={bucket} className="flex items-center gap-2">
-                <span className="w-20 text-slate-600">{bucket}</span>
-                <div className="relative h-3 flex-1 rounded bg-slate-200">
+                <span className="w-20 text-ash">{bucket}</span>
+                <div className="relative h-3 flex-1 rounded bg-white/[0.06]">
                   <div
-                    className="absolute left-0 top-0 h-3 rounded bg-blue-500"
+                    className="absolute left-0 top-0 h-3 rounded bg-codeforces"
                     style={{ width: `${(count / maxBucketCount) * 100}%` }}
                   />
                 </div>
