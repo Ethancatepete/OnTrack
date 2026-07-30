@@ -1,9 +1,18 @@
 'use client';
 
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { StatusMessage } from '@/components/ui/status-message';
 
 type FormStatus = 'idle' | 'submitting' | 'error' | 'success';
 
+/**
+ * `dueAt` is held as the raw `datetime-local` string and only converted on
+ * submit. Round-tripping it through a Date on every keystroke would rewrite
+ * the input's value mid-edit and fight the user's cursor.
+ */
 export function ManualTaskForm() {
   const [title, setTitle] = useState('');
   const [dueAt, setDueAt] = useState('');
@@ -40,52 +49,55 @@ export function ManualTaskForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} aria-label="Create manual task" className="flex flex-col gap-3">
-      <label className="flex flex-col gap-1 text-sm">
-        <span>Title</span>
-        <input
-          name="title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          required
-          maxLength={200}
-          className="rounded border border-slate-400 px-2 py-1"
-        />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        <span>Due at</span>
-        <input
-          name="dueAt"
-          type="datetime-local"
-          value={dueAt}
-          onChange={(e) => setDueAt(e.target.value)}
-          required
-          className="rounded border border-slate-400 px-2 py-1"
-        />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        <span>Source URL (optional)</span>
-        <input
-          name="sourceUrl"
-          type="url"
-          value={sourceUrl}
-          onChange={(e) => setSourceUrl(e.target.value)}
-          className="rounded border border-slate-400 px-2 py-1"
-        />
-      </label>
-      <button
-        type="submit"
-        disabled={status === 'submitting'}
-        className="rounded bg-slate-900 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
-      >
+    <form onSubmit={onSubmit} aria-label="Create manual task" className="flex flex-col gap-4">
+      <Field label="Title">
+        {({ id, 'aria-describedby': describedBy }) => (
+          <Input
+            id={id}
+            aria-describedby={describedBy}
+            name="title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required
+            maxLength={200}
+          />
+        )}
+      </Field>
+
+      <Field label="Due at">
+        {({ id, 'aria-describedby': describedBy }) => (
+          <Input
+            id={id}
+            aria-describedby={describedBy}
+            name="dueAt"
+            type="datetime-local"
+            value={dueAt}
+            onChange={(e) => setDueAt(e.target.value)}
+            required
+          />
+        )}
+      </Field>
+
+      <Field label="Source URL (optional)">
+        {({ id, 'aria-describedby': describedBy }) => (
+          <Input
+            id={id}
+            aria-describedby={describedBy}
+            name="sourceUrl"
+            type="url"
+            value={sourceUrl}
+            onChange={(e) => setSourceUrl(e.target.value)}
+            placeholder="https://"
+          />
+        )}
+      </Field>
+
+      <Button type="submit" disabled={status === 'submitting'}>
         {status === 'submitting' ? 'Adding…' : 'Add task'}
-      </button>
-      {status === 'success' ? <p role="status">Task added.</p> : null}
-      {status === 'error' ? (
-        <p role="alert" aria-live="assertive">
-          {errorMessage}
-        </p>
-      ) : null}
+      </Button>
+
+      {status === 'success' ? <StatusMessage tone="success">Task added.</StatusMessage> : null}
+      {status === 'error' ? <StatusMessage tone="error">{errorMessage}</StatusMessage> : null}
     </form>
   );
 }
