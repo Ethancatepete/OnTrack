@@ -1,11 +1,114 @@
 @import "tailwindcss";
 
+/* ─────────────────────────────────────────────────────────────
+   ToWin design tokens (Tailwind v4 CSS-native theme)
+   Declaring a --color-* here generates bg-/text-/border-/ring-
+   utilities automatically, e.g. --color-blood -> bg-blood.
+   ───────────────────────────────────────────────────────────── */
+@theme {
+  /* core palette */
+  --color-obsidian: #0a0a0a;
+  --color-shadow: #1a1a1a;
+  --color-surface: #141416;
+  --color-raised: #1c1c1f;
+  --color-bone: #f5f1e8;
+  --color-blood: #d93325;
+  --color-ash: #6b6660;
+  --color-bronze: #a67c52;
+
+  /* semantic */
+  --color-success: #22c55e;
+  --color-warn: #eab308;
+  --color-danger: #ef4444;
+
+  /* platform accents (coding tracker) */
+  --color-leetcode: #ffa116;
+  --color-codeforces: #1a8cff;
+  --color-github: #84cc16;
+
+  /* email triage accents */
+  --color-important: #d93325;
+  --color-action: #a67c52;
+  --color-newsletter: #6b6660;
+  --color-spam: #475569;
+
+  /* typography */
+  --font-display: var(--font-bebas), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
 :root {
-  color-scheme: light;
+  color-scheme: dark;
+  --border-subtle: rgba(245, 241, 232, 0.08);
+  --border-hover: rgba(245, 241, 232, 0.16);
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-obsidian);
+  color: var(--color-bone);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* thin scrollbar, matches the dark surfaces */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-hover);
+  border-radius: 99px;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Scroll-reveal (ora pattern). Elements start faded/offset and
+   get .in added by an IntersectionObserver. Staggered variants
+   let siblings cascade without per-element JS.
+   ───────────────────────────────────────────────────────────── */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s ease;
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+.rd1 {
+  transition-delay: 0.08s;
+}
+.rd2 {
+  transition-delay: 0.16s;
+}
+.rd3 {
+  transition-delay: 0.24s;
+}
+.rd4 {
+  transition-delay: 0.32s;
+}
+
+/* Users who ask for reduced motion get the end state immediately,
+   with no transition — content must never be stuck invisible. */
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
