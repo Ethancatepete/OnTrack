@@ -1,10 +1,20 @@
 'use client';
 
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { StatusMessage } from '@/components/ui/status-message';
 
 type SyncStatus = 'idle' | 'syncing' | 'success' | 'error';
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
+/**
+ * Two independent actions share this surface: storing the PAT, and triggering a
+ * sync with it. They keep separate status state because a sync failure says
+ * nothing about whether the stored credential is still good, and collapsing
+ * them into one machine would make a failed sync look like a lost token.
+ */
 export function GitHubConfig() {
   const [pat, setPat] = useState('');
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
@@ -50,41 +60,50 @@ export function GitHubConfig() {
   }
 
   return (
-    <section className="flex flex-col gap-4" aria-label="GitHub connector">
-      <form onSubmit={onSave} className="flex flex-col gap-2">
-        <label className="flex flex-col gap-1 text-sm">
-          <span>GitHub personal access token</span>
-          <input
-            name="pat"
-            type="password"
-            value={pat}
-            onChange={(e) => setPat(e.target.value)}
-            required
-            className="rounded border border-slate-400 px-2 py-1"
-            aria-label="GitHub PAT"
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={saveStatus === 'saving'}
-          className="self-start rounded bg-slate-900 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
-        >
+    <section className="flex flex-col gap-5" aria-label="GitHub connector">
+      <form onSubmit={onSave} className="flex flex-col gap-3">
+        <Field label="GitHub personal access token" hint="Stored encrypted at rest.">
+          {({ id, 'aria-describedby': describedBy }) => (
+            <Input
+              id={id}
+              aria-describedby={describedBy}
+              name="pat"
+              type="password"
+              value={pat}
+              onChange={(e) => setPat(e.target.value)}
+              required
+              aria-label="GitHub PAT"
+            />
+          )}
+        </Field>
+
+        <Button type="submit" size="sm" disabled={saveStatus === 'saving'} className="self-start">
           {saveStatus === 'saving' ? 'Saving…' : 'Save PAT'}
-        </button>
-        {saveStatus === 'saved' ? <p role="status">PAT saved (encrypted).</p> : null}
-        {saveStatus === 'error' ? <p role="alert">Failed to save PAT.</p> : null}
+        </Button>
+
+        {saveStatus === 'saved' ? (
+          <StatusMessage tone="success">PAT saved (encrypted).</StatusMessage>
+        ) : null}
+        {saveStatus === 'error' ? (
+          <StatusMessage tone="error">Failed to save PAT.</StatusMessage>
+        ) : null}
       </form>
-      <div className="flex flex-col gap-2">
-        <button
-          type="button"
+
+      <div className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-4">
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={onSync}
           disabled={syncStatus === 'syncing'}
-          className="self-start rounded border border-slate-400 px-3 py-2 text-xs font-semibold text-slate-900 disabled:opacity-50"
+          className="self-start"
         >
           {syncStatus === 'syncing' ? 'Syncing…' : 'Sync GitHub now'}
-        </button>
-        {syncStatus === 'success' ? <p role="status">{syncMessage}</p> : null}
-        {syncStatus === 'error' ? <p role="alert">{syncMessage}</p> : null}
+        </Button>
+
+        {syncStatus === 'success' ? (
+          <StatusMessage tone="success">{syncMessage}</StatusMessage>
+        ) : null}
+        {syncStatus === 'error' ? <StatusMessage tone="error">{syncMessage}</StatusMessage> : null}
       </div>
     </section>
   );

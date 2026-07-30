@@ -21,12 +21,14 @@ type Calendar = {
 
 type Status = 'idle' | 'loading' | 'loaded' | 'error';
 
+// GitHub's own dark-theme calendar palette, so the graph reads as the real
+// thing rather than a light-mode chart dropped onto a dark surface.
 function bucketColor(count: number): string {
-  if (count <= 0) return '#ebedf0';
-  if (count <= 3) return '#9be9a8';
-  if (count <= 7) return '#40c463';
-  if (count <= 14) return '#30a14e';
-  return '#216e39';
+  if (count <= 0) return '#161b22';
+  if (count <= 3) return '#0e4429';
+  if (count <= 7) return '#006d32';
+  if (count <= 14) return '#26a641';
+  return '#39d353';
 }
 
 function buildGrid(days: ContributionDay[]): (ContributionDay | null)[][] {
@@ -94,11 +96,11 @@ export function ContributionGraph() {
   }, [year]);
 
   if (status === 'loading' || status === 'idle') {
-    return <p className="text-sm text-slate-600">Loading contributions…</p>;
+    return <p className="text-sm text-ash">Loading contributions…</p>;
   }
   if (status === 'error' || !calendar) {
     return (
-      <p role="alert" className="text-sm text-red-700">
+      <p role="alert" className="text-sm text-danger">
         {error ?? 'Failed to load contributions'}
       </p>
     );
@@ -115,15 +117,15 @@ export function ContributionGraph() {
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
           <span className="font-medium">{heading}</span>
-          <span className="text-slate-600">Current streak: <strong>{calendar.currentStreak}</strong></span>
-          <span className="text-slate-600">Longest: <strong>{calendar.longestStreak}</strong></span>
+          <span className="text-ash">Current streak: <strong className="text-bone">{calendar.currentStreak}</strong></span>
+          <span className="text-ash">Longest: <strong className="text-bone">{calendar.longestStreak}</strong></span>
         </div>
-        <label className="text-xs text-slate-600">
+        <label className="text-xs text-ash">
           Year{' '}
           <select
             value={year}
             onChange={(e) => setYear(e.target.value)}
-            className="ml-1 rounded border border-slate-300 bg-white px-1 py-0.5 text-xs"
+            className="ml-1 rounded border border-[var(--border-subtle)] bg-raised px-1 py-0.5 text-xs text-bone"
           >
             {YEAR_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -133,7 +135,7 @@ export function ContributionGraph() {
       </div>
       <div className="overflow-x-auto pb-2">
         <div className="inline-block">
-          <div className="mb-1 flex gap-[3px] pl-6 text-[10px] text-slate-500">
+          <div className="mb-1 flex gap-[3px] pl-6 text-[10px] text-ash">
             {Array.from({ length: grid[0]?.length ?? 0 }).map((_, col) => {
               const firstDay = grid[0]?.[col];
               if (!firstDay) return <span key={col} style={{ width: 11 }} />;
@@ -144,7 +146,7 @@ export function ContributionGraph() {
             })}
           </div>
           <div className="flex gap-[3px]">
-            <div className="flex flex-col gap-[3px] pr-1 text-[10px] text-slate-500">
+            <div className="flex flex-col gap-[3px] pr-1 text-[10px] text-ash">
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((label, dayIdx) => (
                 <span
                   key={dayIdx}
@@ -177,36 +179,36 @@ export function ContributionGraph() {
           </div>
         </div>
       </div>
-      <div className="flex items-center gap-2 text-[10px] text-slate-500">
+      <div className="flex items-center gap-2 text-[10px] text-ash">
         <span>Less</span>
         {[0, 3, 6, 12, 20].map((c) => (
           <div key={c} style={{ width: 11, height: 11, backgroundColor: bucketColor(c), borderRadius: 2 }} />
         ))}
         <span>More</span>
       </div>
-      <div className="grid grid-cols-2 gap-x-6 gap-y-1 rounded border border-slate-200 bg-slate-50 p-3 text-xs sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-1 rounded-lg border border-[var(--border-subtle)] bg-white/[0.02] p-3 text-xs sm:grid-cols-3">
         <div>
-          <div className="text-slate-500">All-time contributions</div>
+          <div className="text-ash">All-time contributions</div>
           <div className="font-medium">{calendar.stats.totalContributions.toLocaleString()}</div>
         </div>
         <div>
-          <div className="text-slate-500">Commits</div>
+          <div className="text-ash">Commits</div>
           <div className="font-medium">{calendar.stats.totalCommits.toLocaleString()}</div>
         </div>
         <div>
-          <div className="text-slate-500">Pull requests</div>
+          <div className="text-ash">Pull requests</div>
           <div className="font-medium">{calendar.stats.totalPullRequests.toLocaleString()}</div>
         </div>
         <div>
-          <div className="text-slate-500">Issues</div>
+          <div className="text-ash">Issues</div>
           <div className="font-medium">{calendar.stats.totalIssues.toLocaleString()}</div>
         </div>
         <div>
-          <div className="text-slate-500">PR reviews</div>
+          <div className="text-ash">PR reviews</div>
           <div className="font-medium">{calendar.stats.totalPullRequestReviews.toLocaleString()}</div>
         </div>
         <div>
-          <div className="text-slate-500">Repositories created</div>
+          <div className="text-ash">Repositories created</div>
           <div className="font-medium">{calendar.stats.totalRepositories.toLocaleString()}</div>
         </div>
       </div>
