@@ -1,9 +1,12 @@
+import Link from 'next/link';
 import { auth } from '@/lib/auth';
 import { connectToDatabase } from '@/lib/db/mongodb';
 import { Notification } from '@/models/notification';
 import { NotificationList, type NotificationView } from '@/components/notifications/notification-list';
 import { EmailPanel } from '@/components/connectors/email-panel';
 import { DashboardHeader } from '@/components/shell/dashboard-header';
+import { Reveal } from '@/components/ui/reveal';
+import { buttonClasses } from '@/components/ui/button';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,11 +16,14 @@ export default async function InboxPage() {
 
   if (!tenantId) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-6">
+      <div className="mx-auto max-w-4xl px-4 py-6">
         <DashboardHeader authenticated={false} />
-        <section>
-          <h2 className="text-lg font-medium">Sign in</h2>
-          <p className="mt-2 text-sm text-slate-600">You must be signed in to view your inbox.</p>
+        <section className="py-16 text-center">
+          <h1 className="font-display text-3xl tracking-tight text-bone">Sign in</h1>
+          <p className="mt-2 text-sm text-ash">You must be signed in to view your inbox.</p>
+          <Link href="/sign-in" className={`${buttonClasses()} mt-5`}>
+            Sign in
+          </Link>
         </section>
       </div>
     );
@@ -35,21 +41,20 @@ export default async function InboxPage() {
   }));
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
+    <div className="mx-auto max-w-4xl px-4 py-6">
       <DashboardHeader authenticated={true} />
-      <section>
-        <h2 className="mb-3 text-lg font-medium">Inbox</h2>
-        <div className="flex flex-col gap-6">
-          <div>
-            <h3 className="mb-2 text-sm font-medium uppercase tracking-wide text-slate-500">Important emails</h3>
-            <EmailPanel />
-          </div>
-          <div>
-            <h3 className="mb-2 text-sm font-medium uppercase tracking-wide text-slate-500">Notifications</h3>
-            <NotificationList initialNotifications={view} />
-          </div>
-        </div>
-      </section>
+
+      <div className="flex flex-col gap-10 pb-16">
+        <Reveal as="section">
+          <h1 className="font-display mb-4 text-3xl tracking-tight text-bone">Inbox</h1>
+          <EmailPanel />
+        </Reveal>
+
+        <Reveal as="section" delay={1}>
+          <h2 className="mb-3 font-display text-2xl tracking-tight text-bone">Notifications</h2>
+          <NotificationList initialNotifications={view} />
+        </Reveal>
+      </div>
     </div>
   );
 }
