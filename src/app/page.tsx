@@ -5,16 +5,10 @@ import { AttentionItem } from '@/models/attention-item';
 import { Task } from '@/models/task';
 import { AttentionList, type AttentionItemView } from '@/components/attention/attention-list';
 import { ManualTaskForm } from '@/components/tasks/manual-task-form';
-import { GitHubConfig } from '@/components/connectors/github-config';
-import { ContributionGraph } from '@/components/connectors/contribution-graph';
-import { CodeforcesConfig } from '@/components/connectors/codeforces-config';
-import { RatingChart } from '@/components/connectors/rating-chart';
-import { CodeforcesActivitySection } from '@/components/connectors/codeforces-activity';
-import { CodeforcesUpcomingContests } from '@/components/connectors/codeforces-upcoming-contests';
-import { LeetcodeConfig } from '@/components/connectors/leetcode-config';
-import { LeetcodeRatingChart } from '@/components/connectors/leetcode-rating-chart';
-import { LeetcodeActivitySection } from '@/components/connectors/leetcode-activity';
+import { CodingTracker } from '@/components/connectors/tracker/coding-tracker';
+import { PlatformDetail } from '@/components/dashboard/platform-detail';
 import { DashboardHeader } from '@/components/shell/dashboard-header';
+import { Card } from '@/components/ui/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,13 +19,39 @@ export default async function HomePage() {
   if (!tenantId) redirect('/welcome');
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
+    <div className="mx-auto max-w-5xl px-4 py-6">
       <DashboardHeader authenticated={true} />
       <DashboardBody tenantId={tenantId} />
     </div>
   );
 }
 
+/** Section wrapper: uppercase eyebrow heading above a bordered surface. */
+function Panel({
+  title,
+  children,
+  className
+}: {
+  title: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={className}>
+      <h2 className="mb-3 text-[0.6875rem] font-semibold tracking-[0.06em] text-ash uppercase">
+        {title}
+      </h2>
+      <Card className="p-5">{children}</Card>
+    </section>
+  );
+}
+
+/**
+ * The dashboard reads top to bottom as: how am I doing, what do I owe, then
+ * detail on demand. Platform-specific charts and connector forms all live
+ * inside PlatformDetail rather than as sibling panels here, which is what keeps
+ * this to roughly one screen instead of four.
+ */
 async function DashboardBody({ tenantId }: { tenantId: string }) {
   await connectToDatabase();
   const [attention, tasks] = await Promise.all([
@@ -49,59 +69,38 @@ async function DashboardBody({ tenantId }: { tenantId: string }) {
   }));
 
   return (
-    <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
-      <div>
-        <h2 className="mb-3 text-lg font-medium">What needs attention</h2>
-        <AttentionList items={attentionItems} />
-        <h3 className="mt-6 mb-2 text-sm font-medium uppercase tracking-wide text-slate-500">Open tasks</h3>
-        {tasks.length === 0 ? (
-          <p className="text-sm text-slate-600">No open tasks.</p>
-        ) : (
-          <ul className="flex flex-col gap-1 text-sm">
-            {tasks.map((task) => (
-              <li key={task._id.toString()} className="flex items-center justify-between gap-2">
-                <span>{task.title}</span>
-                <time className="text-xs text-slate-500" dateTime={task.dueAt.toISOString()}>
-                  {task.dueAt.toLocaleString()}
-                </time>
-              </li>
-            ))}
-          </ul>
-        )}
+    <div className="flex flex-col gap-10 pb-16">
+      <CodingTracker />
+
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <Panel title="What needs attention">
+          <AttentionList items={attentionItems} />
+
+          <h3 className="mt-6 mb-2 text-[0.6875rem] font-semibold tracking-[0.06em] text-ash uppercase">
+            Open tasks
+          </h3>
+          {tasks.length === 0 ? (
+            <p className="text-sm text-ash">No open tasks.</p>
+          ) : (
+            <ul className="flex flex-col gap-1.5 text-sm">
+              {tasks.map((task) => (
+                <li key={task._id.toString()} className="flex items-center justify-between gap-2">
+                  <span className="truncate text-bone/85">{task.title}</span>
+                  <time className="shrink-0 font-mono text-xs text-ash" dateTime={task.dueAt.toISOString()}>
+                    {task.dueAt.toISOString().slice(0, 16).replace('T', ' ')}
+                  </time>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel title="Add a manual task">
+          <ManualTaskForm />
+        </Panel>
       </div>
-      <div>
-        <h2 className="mb-3 text-lg font-medium">Add a manual task</h2>
-        <ManualTaskForm />
-        <h2 className="mt-6 mb-3 text-lg font-medium">GitHub connector</h2>
-        <GitHubConfig />
-        <h2 className="mt-6 mb-3 text-lg font-medium">Codeforces connector</h2>
-        <CodeforcesConfig />
-        <h2 className="mt-6 mb-3 text-lg font-medium">LeetCode connector</h2>
-        <LeetcodeConfig />
-      </div>
-      <div className="md:col-span-2">
-        <h2 className="mb-3 text-lg font-medium">Contributions</h2>
-        <ContributionGraph />
-      </div>
-      <div className="md:col-span-2">
-        <h2 className="mb-3 text-lg font-medium">Codeforces rating</h2>
-        <RatingChart />
-      </div>
-      <div className="md:col-span-2">
-        <h2 className="mb-3 text-lg font-medium">Codeforces activity</h2>
-        <CodeforcesActivitySection />
-        <div className="mt-3">
-          <CodeforcesUpcomingContests />
-        </div>
-      </div>
-      <div className="md:col-span-2">
-        <h2 className="mb-3 text-lg font-medium">LeetCode rating</h2>
-        <LeetcodeRatingChart />
-      </div>
-      <div className="md:col-span-2">
-        <h2 className="mb-3 text-lg font-medium">LeetCode activity</h2>
-        <LeetcodeActivitySection />
-      </div>
-    </section>
+
+      <PlatformDetail />
+    </div>
   );
 }
