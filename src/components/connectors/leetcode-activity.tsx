@@ -12,12 +12,14 @@ type ActivityCalendar = {
 
 type Status = 'idle' | 'loading' | 'loaded' | 'error';
 
+// LeetCode-orange ramp so the calendar reads as LeetCode rather than GitHub.
+// Alpha over the dark surface keeps the empty cell visible without a border.
 function bucketColor(count: number): string {
-  if (count <= 0) return '#ebedf0';
-  if (count === 1) return '#c6e48b';
-  if (count <= 3) return '#7bc96f';
-  if (count <= 6) return '#239a3b';
-  return '#196127';
+  if (count <= 0) return 'rgba(255,255,255,0.05)';
+  if (count === 1) return 'rgba(255,161,22,0.28)';
+  if (count <= 3) return 'rgba(255,161,22,0.5)';
+  if (count <= 6) return 'rgba(255,161,22,0.75)';
+  return '#ffa116';
 }
 
 function buildGrid(days: ActivityDay[]): (ActivityDay | null)[][] {
@@ -55,7 +57,7 @@ export function LeetcodeActivity({
   setYear: (y: string) => void;
 }) {
   if (!data) {
-    return <p className="text-sm text-slate-600">No LeetCode activity.</p>;
+    return <p className="text-sm text-ash">No LeetCode activity.</p>;
   }
 
   const grid = buildGrid(data.days);
@@ -69,15 +71,15 @@ export function LeetcodeActivity({
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
           <span className="font-medium">{heading}</span>
-          <span className="text-slate-600">Streak: <strong>{data.currentStreak}</strong></span>
-          <span className="text-slate-600">Longest: <strong>{data.longestStreak}</strong></span>
+          <span className="text-ash">Streak: <strong className="text-bone">{data.currentStreak}</strong></span>
+          <span className="text-ash">Longest: <strong className="text-bone">{data.longestStreak}</strong></span>
         </div>
-        <label className="text-xs text-slate-600">
+        <label className="text-xs text-ash">
           Year{' '}
           <select
             value={year}
             onChange={(e) => setYear(e.target.value)}
-            className="ml-1 rounded border border-slate-300 bg-white px-1 py-0.5 text-xs"
+            className="ml-1 rounded border border-[var(--border-subtle)] bg-raised px-1 py-0.5 text-xs text-bone"
           >
             {YEAR_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -87,7 +89,7 @@ export function LeetcodeActivity({
       </div>
       <div className="overflow-x-auto pb-2">
         <div className="inline-block">
-          <div className="mb-1 flex gap-[3px] pl-6 text-[10px] text-slate-500">
+          <div className="mb-1 flex gap-[3px] pl-6 text-[10px] text-ash">
             {Array.from({ length: grid[0]?.length ?? 0 }).map((_, col) => {
               const firstDay = grid[0]?.[col];
               if (!firstDay) return <span key={col} style={{ width: 11 }} />;
@@ -98,7 +100,7 @@ export function LeetcodeActivity({
             })}
           </div>
           <div className="flex gap-[3px]">
-            <div className="flex flex-col gap-[3px] pr-1 text-[10px] text-slate-500">
+            <div className="flex flex-col gap-[3px] pr-1 text-[10px] text-ash">
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((label, dayIdx) => (
                 <span
                   key={dayIdx}
@@ -131,7 +133,7 @@ export function LeetcodeActivity({
           </div>
         </div>
       </div>
-      <div className="flex items-center gap-2 text-[10px] text-slate-500">
+      <div className="flex items-center gap-2 text-[10px] text-ash">
         <span>Less</span>
         {[0, 1, 3, 6, 10].map((c) => (
           <div key={c} style={{ width: 11, height: 11, backgroundColor: bucketColor(c), borderRadius: 2 }} />
@@ -180,10 +182,10 @@ export function LeetcodeActivitySection() {
   }, [year]);
 
   if (status === 'loading' || status === 'idle') {
-    return <p className="text-sm text-slate-600">Loading LeetCode activity…</p>;
+    return <p className="text-sm text-ash">Loading LeetCode activity…</p>;
   }
   if (status === 'error') {
-    return <p role="alert" className="text-sm text-red-700">Failed to load LeetCode activity.</p>;
+    return <p role="alert" className="text-sm text-danger">Failed to load LeetCode activity.</p>;
   }
 
   return <LeetcodeActivity data={activity} year={year} setYear={setYear} />;

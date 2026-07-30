@@ -155,13 +155,13 @@ export function LeetcodeRatingChart() {
   }, []);
 
   if (status === 'loading' || status === 'idle') {
-    return <p className="text-sm text-slate-600">Loading LeetCode rating…</p>;
+    return <p className="text-sm text-ash">Loading LeetCode rating…</p>;
   }
   if (status === 'error') {
-    return <p role="alert" className="text-sm text-red-700">{error ?? 'Failed to load'}</p>;
+    return <p role="alert" className="text-sm text-danger">{error ?? 'Failed to load'}</p>;
   }
   if (!data) {
-    return <p className="text-sm text-slate-600">Save your LeetCode username above to see the rating chart.</p>;
+    return <p className="text-sm text-ash">Save your LeetCode username above to see the rating chart.</p>;
   }
 
   const { points, stats, handle } = data;
@@ -180,22 +180,23 @@ export function LeetcodeRatingChart() {
         <span className="font-medium" style={{ color: LINE_COLOR }}>
           {handle} — {stats.currentRating ? stats.currentRating.toFixed(0) : 'unrated'}
         </span>
-        <span className="text-slate-600">Max: <strong>{stats.maxRating ? stats.maxRating.toFixed(0) : '—'}</strong></span>
-        <span className="text-slate-600">Contests: <strong>{stats.contestCount}</strong></span>
-        {stats.globalRanking !== null ? <span className="text-slate-600">Global rank: <strong>#{stats.globalRanking}</strong></span> : null}
-        {stats.topPercentage !== null ? <span className="text-slate-600">Top: <strong>{stats.topPercentage}%</strong></span> : null}
+        <span className="text-ash">Max: <strong className="text-bone">{stats.maxRating ? stats.maxRating.toFixed(0) : '—'}</strong></span>
+        <span className="text-ash">Contests: <strong className="text-bone">{stats.contestCount}</strong></span>
+        {stats.globalRanking !== null ? <span className="text-ash">Global rank: <strong className="text-bone">#{stats.globalRanking}</strong></span> : null}
+        {stats.topPercentage !== null ? <span className="text-ash">Top: <strong className="text-bone">{stats.topPercentage}%</strong></span> : null}
       </div>
 
       {points.length === 0 ? (
-        <p className="text-sm text-slate-600">No rated contests yet.</p>
+        <p className="text-sm text-ash">No rated contests yet.</p>
       ) : (
         <div className="overflow-x-auto pb-2">
           <svg width={chart.width} height={chart.height} role="img" aria-label="LeetCode rating progression" className="block">
-            {/* Gridlines + y-axis labels */}
+            {/* Gridlines + y-axis labels. LeetCode's own chart has no rank
+                bands, so this one is themed dark to sit on the card directly. */}
             {chart.gridlines.map((g, i) => (
               <g key={`grid-${i}`}>
-                <line x1={44} y1={g.y} x2={chart.width - 16} y2={g.y} stroke="#cbd5e1" strokeWidth={0.5} strokeDasharray="2,2" />
-                <text x={4} y={g.y + 3} fontSize={9} fill="#64748b">{g.label}</text>
+                <line x1={44} y1={g.y} x2={chart.width - 16} y2={g.y} stroke="rgba(245,241,232,0.12)" strokeWidth={0.5} strokeDasharray="2,2" />
+                <text x={4} y={g.y + 3} fontSize={9} fill="#6b6660">{g.label}</text>
               </g>
             ))}
             {/* Per-segment line */}
@@ -210,7 +211,7 @@ export function LeetcodeRatingChart() {
                   cy={d.y}
                   r={hoveredIdx === i ? 4.5 : 2.5}
                   fill={LINE_COLOR}
-                  stroke="#fff"
+                  stroke="#141416"
                   strokeWidth={1}
                   style={{ cursor: 'pointer' }}
                   onMouseEnter={() => setHoveredIdx(i)}
@@ -243,46 +244,46 @@ export function LeetcodeRatingChart() {
             })()}
             {/* Month labels on x-axis */}
             {chart.monthLabels.map((m, i) => (
-              <text key={`mo-${i}`} x={m.x} y={chart.height - 12} fontSize={9} fill="#64748b" textAnchor="middle">{m.text}</text>
+              <text key={`mo-${i}`} x={m.x} y={chart.height - 12} fontSize={9} fill="#6b6660" textAnchor="middle">{m.text}</text>
             ))}
           </svg>
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-x-6 gap-y-1 rounded border border-slate-200 bg-slate-50 p-3 text-xs sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-1 rounded-lg border border-[var(--border-subtle)] bg-white/[0.02] p-3 text-xs sm:grid-cols-3">
         <div>
-          <div className="text-slate-500">Total solved</div>
+          <div className="text-ash">Total solved</div>
           <div className="font-medium">{totalSolved}</div>
         </div>
         <div>
-          <div className="text-slate-500">Active days</div>
+          <div className="text-ash">Active days</div>
           <div className="font-medium">{stats.totalActiveDays ?? '—'}</div>
         </div>
         <div>
-          <div className="text-slate-500">Best rank</div>
+          <div className="text-ash">Best rank</div>
           <div className="font-medium">#{stats.bestRank ?? '—'}</div>
         </div>
         <div>
-          <div className="text-slate-500">Rating ups</div>
-          <div className="font-medium text-emerald-700">{stats.ratingUps}</div>
+          <div className="text-ash">Rating ups</div>
+          <div className="font-medium text-success">{stats.ratingUps}</div>
         </div>
         <div>
-          <div className="text-slate-500">Rating downs</div>
-          <div className="font-medium text-rose-700">{stats.ratingDowns}</div>
+          <div className="text-ash">Rating downs</div>
+          <div className="font-medium text-danger">{stats.ratingDowns}</div>
         </div>
         <div>
-          <div className="text-slate-500">Contests</div>
+          <div className="text-ash">Contests</div>
           <div className="font-medium">{stats.contestCount}</div>
         </div>
       </div>
 
-      <div className="rounded border border-slate-200 bg-slate-50 p-3 text-xs">
-        <div className="mb-2 text-slate-500">Solved by difficulty</div>
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-white/[0.02] p-3 text-xs">
+        <div className="mb-2 text-ash">Solved by difficulty</div>
         <div className="flex flex-col gap-2">
           {difficultyBars.map((d) => (
             <div key={d.label} className="flex items-center gap-2">
-              <span className="w-16 text-slate-600">{d.label}</span>
-              <div className="relative h-3 flex-1 rounded bg-slate-200">
+              <span className="w-16 text-ash">{d.label}</span>
+              <div className="relative h-3 flex-1 rounded bg-white/[0.06]">
                 <div className="absolute left-0 top-0 h-3 rounded" style={{ width: `${(d.count / maxDiffCount) * 100}%`, backgroundColor: d.color }} />
               </div>
               <span className="w-8 text-right tabular-nums">{d.count}</span>
