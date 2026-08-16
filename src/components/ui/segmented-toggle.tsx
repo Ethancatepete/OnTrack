@@ -31,16 +31,38 @@ export function SegmentedToggle<T extends string>({
   label,
   className
 }: SegmentedToggleProps<T>) {
+  const activeIndex = Math.max(
+    0,
+    options.findIndex((o) => o.value === value)
+  );
+
   return (
     <div
       role="radiogroup"
       aria-label={label}
       className={cn(
-        'inline-flex items-center gap-0 rounded-lg border p-1',
+        'relative inline-flex items-center gap-0 rounded-lg border p-1',
         'border-[var(--border-subtle)] bg-surface',
         className
       )}
     >
+      {/* Sliding thumb: one element animating left position between
+          equal-width segments. Width derives from the option count so it
+          works for any number of segments; the `content:` box trick gives
+          us a pure-CSS width that still respects the p-1 padding. */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          'absolute inset-y-1 rounded-md bg-obsidian',
+          'shadow-[0_1px_4px_rgba(0,0,0,0.45)]',
+          'transition-transform duration-300 ease-out motion-reduce:transition-none'
+        )}
+        style={{
+          left: '0.25rem',
+          width: `calc((100% - 0.5rem) / ${options.length})`,
+          transform: `translateX(${activeIndex * 100}%)`
+        }}
+      />
       {options.map((option) => {
         const active = option.value === value;
         return (
@@ -51,12 +73,10 @@ export function SegmentedToggle<T extends string>({
             aria-checked={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              'cursor-pointer rounded-md px-4 py-1.5 text-sm font-medium',
-              'transition-colors duration-150 focus-visible:outline-2',
+              'relative z-10 flex-1 cursor-pointer whitespace-nowrap rounded-md px-4 py-1.5 text-sm font-medium',
+              'transition-colors duration-300 focus-visible:outline-2',
               'focus-visible:outline-offset-2 focus-visible:outline-blood',
-              active
-                ? 'bg-obsidian text-bone shadow-[0_1px_4px_rgba(0,0,0,0.45)]'
-                : 'bg-transparent text-ash hover:text-bone'
+              active ? 'text-bone' : 'text-ash hover:text-bone'
             )}
           >
             {option.label}
