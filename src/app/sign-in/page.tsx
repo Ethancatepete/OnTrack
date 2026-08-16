@@ -1,11 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import Link from 'next/link';
 
 type OAuthProvider = 'google' | 'github';
+
+type ProviderInfo = { id: string; type: string };
 
 function GoogleMark() {
   return (
@@ -61,6 +63,23 @@ export default function SignInPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [oauthPending, setOauthPending] = useState<OAuthProvider | null>(null);
+  // OAuth buttons render only for providers the backend actually registered;
+  // unconfigured providers would dead-end on /api/auth/error?error=Configuration.
+  const [oauthAvailable, setOauthAvailable] = useState<ProviderInfo[]>([]);
+
+  useEffect(() => {
+    fetch('/api/auth/providers')
+      .then((res) => (res.ok ? res.json() : {}))
+      .then((providers: Record<string, ProviderInfo>) =>
+        setOauthAvailable(
+          Object.values(providers ?? {}).filter((p) => p.type === 'oidc' || p.type === 'oauth')
+        )
+      )
+      .catch(() => setOauthAvailable([]));
+  }, []);
+
+  const showGoogle = oauthAvailable.some((p) => p.id === 'google');
+  const showGithub = oauthAvailable.some((p) => p.id === 'github');
 
   const busy = loading || oauthPending !== null;
 
@@ -68,9 +87,10 @@ export default function SignInPage() {
     setError(null);
     setOauthPending(provider);
     try {
-      // Default redirect behavior: the browser navigates away, so on success
-      // this promise never settles and the pending state stays until unload.
-      await signIn(provider);
+      // Auth.js returns to the referrer after OAuth unless redirectTo is set —
+      // without it a successful login lands right back on /sign-in.
+      // This promise never settles on success; the browser navigates away.
+      await signIn(provider, { redirectTo: '/' });
     } catch {
       setOauthPending(null);
       setError('Could not reach the sign-in provider. Please try again.');
@@ -115,30 +135,38 @@ export default function SignInPage() {
           </p>
         </div>
 
-        <div className="space-y-3">
-          <OAuthButton
-            label="Google"
-            icon={<GoogleMark />}
-            pending={oauthPending === 'google'}
-            disabled={busy}
-            onClick={() => handleOAuth('google')}
-          />
-          <OAuthButton
-            label="GitHub"
-            icon={<GitHubMark />}
-            pending={oauthPending === 'github'}
-            disabled={busy}
-            onClick={() => handleOAuth('github')}
-          />
-        </div>
+        {(showGoogle || showGithub) && (
+          <div className="space-y-3">
+            {showGoogle && (
+              <OAuthButton
+                label="Google"
+                icon={<GoogleMark />}
+                pending={oauthPending === 'google'}
+                disabled={busy}
+                onClick={() => handleOAuth('google')}
+              />
+            )}
+            {showGithub && (
+              <OAuthButton
+                label="GitHub"
+                icon={<GitHubMark />}
+                pending={oauthPending === 'github'}
+                disabled={busy}
+                onClick={() => handleOAuth('github')}
+              />
+            )}
+          </div>
+        )}
 
-        <div className="flex items-center gap-4 my-6" aria-hidden="true">
-          <span className="h-px flex-1 bg-[#A67C52]/20" />
-          <span className="text-[10px] font-[family-name:var(--font-mono)] uppercase tracking-widest text-[#6B6660]">
-            Or
-          </span>
-          <span className="h-px flex-1 bg-[#A67C52]/20" />
-        </div>
+        {(showGoogle || showGithub) && (
+          <div className="flex items-center gap-4 my-6" aria-hidden="true">
+            <span className="h-px flex-1 bg-[#A67C52]/20" />
+            <span className="text-[10px] font-[family-name:var(--font-mono)] uppercase tracking-widest text-[#6B6660]">
+              Or
+            </span>
+            <span className="h-px flex-1 bg-[#A67C52]/20" />
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
