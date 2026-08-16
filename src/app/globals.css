@@ -112,3 +112,22 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Sign-in mode crossfade: the signin↔signup form remounts with
+   this class (React key change), fading in with a slight upward
+   drift. Pairs with the SegmentedToggle's sliding thumb.
+   ───────────────────────────────────────────────────────────── */
+@keyframes mode-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.mode-fade {
+  animation: mode-fade-in 0.55s ease-out both;
+}
