@@ -254,6 +254,8 @@ function OAuthButton({
 
 export default function SignInPage() {
   const router = useRouter();
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -299,6 +301,38 @@ export default function SignInPage() {
     setError(null);
     setLoading(true);
 
+    if (mode === 'signup') {
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password })
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          setError(data.error === 'EMAIL_TAKEN' ? 'That email is already registered — sign in instead.' : data.error === 'WEAK_PASSWORD' ? 'Password must be at least 8 characters.' : 'Could not create the account. Please try again.');
+          setLoading(false);
+          return;
+        }
+        // Account created — fall through to the credentials sign-in so the
+        // user lands in a session without a second form submit.
+        const result = await signIn('credentials', { email, password, redirect: false });
+        setLoading(false);
+        if (result?.error) {
+          setMode('signin');
+          setError('Account created, but sign-in failed. Please sign in.');
+          return;
+        }
+        router.push('/');
+        router.refresh();
+        return;
+      } catch {
+        setLoading(false);
+        setError('Could not reach the server. Please try again.');
+        return;
+      }
+    }
+
     const result = await signIn('credentials', { email, password, redirect: false });
     setLoading(false);
 
@@ -336,14 +370,50 @@ export default function SignInPage() {
               TW
             </Link>
             <h1 className="font-[family-name:var(--font-bebas)] text-5xl leading-none tracking-tight">
-              ENTER
+              {mode === 'signup' ? 'JOIN' : 'ENTER'}
             </h1>
             <p className="mt-2 text-sm text-[#6B6660] font-[family-name:var(--font-inter)]">
-              Sign in to track your streaks
+              {mode === 'signup' ? 'Create an account and start your streak' : 'Sign in to track your streaks'}
             </p>
           </div>
 
+          {/* Login / Sign-up switcher — the project's radiogroup primitive */}
+          <div className="mb-6 flex justify-center">
+            <SegmentedToggle
+              options={[
+                { value: 'signin' as const, label: 'Log In' },
+                { value: 'signup' as const, label: 'Sign Up' }
+              ]}
+              value={mode}
+              onChange={setMode}
+              label="Choose sign in or sign up"
+            />
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === 'signup' && (
+              <div>
+                <label htmlFor="name" className="mb-2 block font-[family-name:var(--font-mono)] text-xs uppercase tracking-wider text-[#A67C52]">
+                  Name
+                </label>
+                <div className="relative">
+                  <UserIcon />
+                  <input
+                    id="name"
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={120}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    disabled={busy}
+                    className="h-11 w-full rounded-lg border border-[#A67C52]/30 bg-[#0A0A0A] pl-10 pr-4 text-sm text-[#F5F1E8] transition-colors placeholder:text-[#6B6660] focus:border-[#D93325] focus:outline-none disabled:opacity-50"
+                    placeholder="Ada Lovelace"
+                    autoComplete="name"
+                  />
+                </div>
+              </div>
+            )}
             <div>
               <label htmlFor="email" className="mb-2 block font-[family-name:var(--font-mono)] text-xs uppercase tracking-wider text-[#A67C52]">
                 Email
@@ -403,9 +473,9 @@ export default function SignInPage() {
             <button
               type="submit"
               disabled={busy}
-              className="flex h-11 w-full items-center justify-center rounded-lg bg-[#D93325] font-[family-name:var(--font-bebas)] text-xl tracking-wider text-[#0A0A0A] transition-colors hover:bg-[#F5F1E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5F1E8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#121212] disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-1 flex h-10 w-full items-center justify-center rounded-lg bg-[#D93325] font-[family-name:var(--font-bebas)] text-lg tracking-wider text-[#0A0A0A] transition-colors hover:bg-[#F5F1E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5F1E8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#121212] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {loading ? 'SIGNING IN…' : 'SIGN IN'}
+              {mode === 'signup' ? 'SIGN UP' : loading ? 'SIGNING IN…' : 'SIGN IN'}
             </button>
           </form>
 
