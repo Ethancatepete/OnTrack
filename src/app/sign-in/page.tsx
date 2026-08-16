@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import Link from 'next/link';
+import { SegmentedToggle } from '@/components/ui/segmented-toggle';
 
 type OAuthProvider = 'google' | 'github';
 
@@ -222,6 +223,15 @@ function EyeOffIcon() {
   );
 }
 
+function UserIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B6660]">
+      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </svg>
+  );
+}
+
 function OAuthButton({
   label,
   icon,
@@ -390,7 +400,15 @@ export default function SignInPage() {
             />
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Keyed remount on mode change: the form fades+drifts up into
+              place, so the signin↔signup swap reads as one crossfade under
+              the sliding thumb. Reduced-motion users skip the animation
+              (globals.css pins animation-duration to ~0). */}
+          <form
+            key={mode}
+            onSubmit={handleSubmit}
+            className="mode-fade space-y-4"
+          >
             {mode === 'signup' && (
               <div>
                 <label htmlFor="name" className="mb-2 block font-[family-name:var(--font-mono)] text-xs uppercase tracking-wider text-[#A67C52]">
@@ -408,7 +426,7 @@ export default function SignInPage() {
                     onChange={(e) => setName(e.target.value)}
                     disabled={busy}
                     className="h-11 w-full rounded-lg border border-[#A67C52]/30 bg-[#0A0A0A] pl-10 pr-4 text-sm text-[#F5F1E8] transition-colors placeholder:text-[#6B6660] focus:border-[#D93325] focus:outline-none disabled:opacity-50"
-                    placeholder="Ada Lovelace"
+                    placeholder="Jordan Reyes"
                     autoComplete="name"
                   />
                 </div>
@@ -428,7 +446,7 @@ export default function SignInPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={busy}
                   className="h-11 w-full rounded-lg border border-[#A67C52]/30 bg-[#0A0A0A] pl-10 pr-4 text-sm text-[#F5F1E8] transition-colors placeholder:text-[#6B6660] focus:border-[#D93325] focus:outline-none disabled:opacity-50"
-                  placeholder="you@towin.local"
+                  placeholder="jordan.reyes@gmail.com"
                   autoComplete="email"
                 />
               </div>
@@ -473,7 +491,7 @@ export default function SignInPage() {
             <button
               type="submit"
               disabled={busy}
-              className="mt-1 flex h-10 w-full items-center justify-center rounded-lg bg-[#D93325] font-[family-name:var(--font-bebas)] text-lg tracking-wider text-[#0A0A0A] transition-colors hover:bg-[#F5F1E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5F1E8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#121212] disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-3 flex h-10 w-full items-center justify-center rounded-lg bg-[#D93325] font-[family-name:var(--font-bebas)] text-lg tracking-wider text-[#0A0A0A] transition-colors hover:bg-[#F5F1E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5F1E8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#121212] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {mode === 'signup' ? 'SIGN UP' : loading ? 'SIGNING IN…' : 'SIGN IN'}
             </button>
