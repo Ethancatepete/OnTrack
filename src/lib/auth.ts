@@ -127,20 +127,48 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const email = user.email?.toLowerCase().trim();
       if (!email) return false;
 
+      // Gate only: link or provision the account. Session enrichment happens in
+      // the jwt callback, which reads membership straight from the database.
       const sessionUser = await linkOrProvisionOAuthUser(email, user.name);
-      if (!sessionUser) return false;
-
-      // Without a database adapter, @auth/core hands this exact object to the jwt
-      // callback, so mutating it is how OAuth logins get id/tenantId/role.
-      Object.assign(user, sessionUser);
-      return true;
+      return sessionUser !== null;
     },
-    async jwt({ token, user }) {
+    async jwt({ token, user, account }) {
       if (user) {
         token.id = (user as SessionUser).id;
         token.tenantId = (user as SessionUser).tenantId;
         token.role = (user as SessionUser).role;
       }
+
+      // OAuth sign-ins: the provider profile lacks tenantId/role, and the token
+      // must carry them for authorized routes. account is only defined on the
+      // initial sign-in, so this enriches exactly once per session.
+      if (account && account.type !== 'credentials') {
+        const email = token.email?.toLowerCase().trim();
+        if (email) {
+          const [{ connectToDatabase }, { User }, { Membership }] = await Promise.all([
+            import('@/lib/db/mongodb'),
+            import('@/models/user'),
+            import('@/models/membership')
+          ]);
+
+          await connectToDatabase();
+          const dbUser = await User.findOne({ email });
+          const membership = dbUser
+            ? await Membership.findOne({ userId: dbUser._id.toString(), role: 'owner' })
+            : null;
+          if (!dbUser || !membership) {
+            // linkOrProvisionOAuthUser ran in signIn; if we land here the account
+            // lost its membership between callbacks — refuse a stale token.
+            token.tenantId = undefined;
+            token.role = undefined;
+          } else {
+            token.id = dbUser._id.toString();
+            token.tenantId = membership.tenantId;
+            token.role = membership.role;
+          }
+        }
+      }
+
       return token;
     },
     async session({ session, token }) {
