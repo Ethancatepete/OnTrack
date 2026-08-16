@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Reveal } from '@/components/ui/reveal';
 import { SegmentedToggle } from '@/components/ui/segmented-toggle';
-import { AnimatedNumber } from '@/components/ui/animated-number';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { cn } from '@/lib/utils';
 
 /* ── Shared building blocks (same vocabulary as welcome-client) ─────── */
@@ -232,6 +232,52 @@ const FAQS = [
 
 /* ── Price display ──────────────────────────────────────────────────── */
 
+/** Cubic ease-out — fast start, gentle settle. */
+function easeOutCubic(t: number): number {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+/**
+ * Tweens from the currently displayed value to the new one — the pricing
+ * toggle's "19 slides down to 15" moment. Distinct from AnimatedNumber,
+ * which counts up from zero on mount; that behavior is load-bearing on the
+ * welcome page, so this local variant keeps the two use cases separate.
+ * The RAF handle is cancelled on cleanup; reduced motion snaps to the value.
+ */
+function TweenPrice({ value, durationMs = 1000 }: { value: number; durationMs?: number }) {
+  const reducedMotion = useReducedMotion();
+  const [display, setDisplay] = useState(value);
+  const displayRef = useRef(value);
+  const frameRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    const from = displayRef.current;
+    if (reducedMotion || from === value) {
+      displayRef.current = value;
+      setDisplay(value);
+      return;
+    }
+
+    const start = performance.now();
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - start) / durationMs);
+      const current = from + (value - from) * easeOutCubic(progress);
+      displayRef.current = current;
+      setDisplay(current);
+      if (progress < 1) {
+        frameRef.current = requestAnimationFrame(step);
+      }
+    };
+
+    frameRef.current = requestAnimationFrame(step);
+    return () => {
+      if (frameRef.current !== undefined) cancelAnimationFrame(frameRef.current);
+    };
+  }, [value, durationMs, reducedMotion]);
+
+  return <span>{Math.round(display)}</span>;
+}
+
 function PriceAmount({ plan, billing }: { plan: Plan; billing: Billing }) {
   const amount = billing === 'monthly' ? plan.monthly : plan.annual;
   if (plan.id === 'free') {
@@ -241,7 +287,7 @@ function PriceAmount({ plan, billing }: { plan: Plan; billing: Billing }) {
   }
   return (
     <span className="font-display text-5xl leading-none tracking-[-0.02em] text-bone">
-      $<AnimatedNumber key={billing + plan.id} value={amount} durationMs={350} />
+      $<TweenPrice value={amount} />
     </span>
   );
 }
@@ -281,7 +327,7 @@ function PlanCard({ plan, billing }: { plan: Plan; billing: Billing }) {
   return (
     <div
       className={cn(
-        'relative flex flex-col rounded-2xl border p-8',
+        'relative flex h-full flex-col rounded-2xl border p-8',
         'transition-[transform,border-color] duration-200',
         plan.featured
           ? 'border-blood/40 bg-gradient-to-b from-blood/[0.05] to-transparent shadow-[0_0_0_1px_rgba(217,51,37,0.10),0_16px_40px_rgba(217,51,37,0.06)] hover:-translate-y-1 hover:border-blood/60 motion-reduce:hover:translate-y-0'
@@ -298,9 +344,23 @@ function PlanCard({ plan, billing }: { plan: Plan; billing: Billing }) {
       <div className="mb-7 text-sm text-ash">{plan.tagline}</div>
 
       {plan.id !== 'free' && billing === 'annual' && (
-        <p aria-hidden="true" className="mb-1 font-mono text-sm text-ash line-through decoration-blood/80 decoration-2">
+        <p className="font-mono text-sm text-ash line-through decoration-blood decoration-2">
           ${plan.monthly}/mo
-        </old-price-strike>)
+        </p>
+      )}
+
+      <div className="mb-2 flex items-baseline gap-2">
+        <PriceAmount plan={plan} billing={billing} />
+        <span className="text-sm text-ash">/{plan.id === 'team' ? 'seat ' : ''}mo</span>
+      </div>
+
+      <p aria-live="polite" className="mb-7 min-h-[1.5em] font-mono text-xs text-bronze">
+        {plan.id === 'free'
+          ? 'Always free. No card.'
+          : billing === 'annual'
+            ? `Billed $${plan.annualTotal}/year`
+            : 'Billed monthly'}
+      </p>
 
       <Link
         href={plan.cta.href}
