@@ -4,7 +4,8 @@ const userSchema = new Schema(
   {
     email: { type: String, required: true, trim: true, lowercase: true, unique: true },
     name: { type: String, trim: true, maxlength: 120 },
-    passwordHash: { type: String, required: true }
+    // Optional: OAuth-only users (Google/GitHub) never set a password.
+    passwordHash: { type: String, required: false }
   },
   { timestamps: true }
 );
