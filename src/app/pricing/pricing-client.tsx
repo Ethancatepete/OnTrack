@@ -294,23 +294,13 @@ function PlanCard({ plan, billing }: { plan: Plan; billing: Billing }) {
         </div>
       )}
 
-      <div className="mb-1 font-mono text-base tracking-[0.04em] text-bone">{plan.name}</div>
+      <div className="mt-1 mb-1 font-mono text-base tracking-[0.04em] text-bone">{plan.name}</div>
       <div className="mb-7 text-sm text-ash">{plan.tagline}</div>
 
-      <div className="mb-2 flex items-baseline gap-2">
-        <PriceAmount plan={plan} billing={billing} />
-        <span className="text-sm text-ash">
-          /{plan.id === 'team' ? 'seat' : ''}mo
-        </span>
-      </div>
-
-      <p aria-live="polite" className="mb-7 min-h-[1.5em] font-mono text-xs text-bronze">
-        {plan.id === 'free'
-          ? 'Always free. No card.'
-          : billing === 'annual'
-            ? `Billed $${plan.annualTotal}/year`
-            : 'Billed monthly'}
-      </p>
+      {plan.id !== 'free' && billing === 'annual' && (
+        <p aria-hidden="true" className="mb-1 font-mono text-sm text-ash line-through decoration-blood/80 decoration-2">
+          ${plan.monthly}/mo
+        </old-price-strike>)
 
       <Link
         href={plan.cta.href}
@@ -427,7 +417,7 @@ export function PricingClient() {
       {/* ── Plan cards: always one horizontal row — narrow viewports
           scroll sideways (snap-aligned) instead of stacking ── */}
       <section className="px-[5vw] pb-20">
-        <div className="mx-auto max-w-[1040px] snap-x snap-proximity overflow-x-auto">
+        <div className="mx-auto max-w-[1040px] snap-x snap-proximity overflow-x-auto pt-4">
           <div className="grid grid-cols-[repeat(3,minmax(240px,1fr))] gap-5">
             {PLANS.map((plan, i) => (
               <Reveal

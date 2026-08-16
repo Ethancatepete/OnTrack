@@ -295,12 +295,20 @@ export function WelcomeClient() {
           <div className="font-display text-2xl tracking-tight">
             TO<span className="text-blood">WIN</span>
           </div>
-          <Link
-            href="/sign-in"
-            className="rounded-lg bg-bone px-4 py-1.5 text-sm font-medium text-obsidian transition-colors duration-150 hover:bg-white"
-          >
-            Enter
-          </Link>
+          <div className="flex items-center gap-6">
+            <Link
+              href="/pricing"
+              className="text-sm text-bone/60 transition-colors duration-150 hover:text-bone"
+            >
+              Pricing
+            </Link>
+            <Link
+              href="/sign-in"
+              className="rounded-lg bg-bone px-4 py-1.5 text-sm font-medium text-obsidian transition-colors duration-150 hover:bg-white"
+            >
+              Enter
+            </Link>
+          </div>
         </div>
       </header>
 
