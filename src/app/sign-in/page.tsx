@@ -5,12 +5,77 @@ import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import Link from 'next/link';
 
+type OAuthProvider = 'google' | 'github';
+
+function GoogleMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <path fill="#4285F4" d="M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84c-.51 2.75-2.06 5.08-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17z" />
+      <path fill="#34A853" d="M24 46c5.94 0 10.92-1.97 14.56-5.33l-7.11-5.52c-1.97 1.32-4.49 2.1-7.45 2.1-5.73 0-10.58-3.87-12.31-9.07H4.34v5.7C7.96 41.07 15.4 46 24 46z" />
+      <path fill="#FBBC05" d="M11.69 28.18C11.25 26.86 11 25.45 11 24s.25-2.86.69-4.18v-5.7H4.34C2.85 17.09 2 20.45 2 24s.85 6.91 2.34 9.88l7.35-5.7z" />
+      <path fill="#EA4335" d="M24 10.75c3.23 0 6.13 1.11 8.41 3.29l6.31-6.31C34.91 4.18 29.93 2 24 2 15.4 2 7.96 6.93 4.34 14.12l7.35 5.7c1.73-5.2 6.58-9.07 12.31-9.07z" />
+    </svg>
+  );
+}
+
+function GitHubMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
+    </svg>
+  );
+}
+
+function OAuthButton({
+  label,
+  icon,
+  pending,
+  disabled,
+  onClick
+}: {
+  label: string;
+  icon: React.ReactNode;
+  pending: boolean;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={`Continue with ${label}`}
+      aria-busy={pending}
+      className="relative w-full flex items-center justify-center bg-[#1A1A1A] border border-[#A67C52]/30 px-4 py-3 font-[family-name:var(--font-mono)] text-xs uppercase tracking-wider text-[#F5F1E8] hover:border-[#A67C52] transition-colors focus-visible:outline-none focus-visible:border-[#D93325] focus-visible:ring-1 focus-visible:ring-[#D93325] disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      <span className="absolute left-4 flex items-center">{icon}</span>
+      <span>{pending ? 'Redirecting...' : `Continue with ${label}`}</span>
+    </button>
+  );
+}
+
 export default function SignInPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [oauthPending, setOauthPending] = useState<OAuthProvider | null>(null);
+
+  const busy = loading || oauthPending !== null;
+
+  async function handleOAuth(provider: OAuthProvider) {
+    setError(null);
+    setOauthPending(provider);
+    try {
+      // Default redirect behavior: the browser navigates away, so on success
+      // this promise never settles and the pending state stays until unload.
+      await signIn(provider);
+    } catch {
+      setOauthPending(null);
+      setError('Could not reach the sign-in provider. Please try again.');
+    }
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,6 +115,31 @@ export default function SignInPage() {
           </p>
         </div>
 
+        <div className="space-y-3">
+          <OAuthButton
+            label="Google"
+            icon={<GoogleMark />}
+            pending={oauthPending === 'google'}
+            disabled={busy}
+            onClick={() => handleOAuth('google')}
+          />
+          <OAuthButton
+            label="GitHub"
+            icon={<GitHubMark />}
+            pending={oauthPending === 'github'}
+            disabled={busy}
+            onClick={() => handleOAuth('github')}
+          />
+        </div>
+
+        <div className="flex items-center gap-4 my-6" aria-hidden="true">
+          <span className="h-px flex-1 bg-[#A67C52]/20" />
+          <span className="text-[10px] font-[family-name:var(--font-mono)] uppercase tracking-widest text-[#6B6660]">
+            Or
+          </span>
+          <span className="h-px flex-1 bg-[#A67C52]/20" />
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label htmlFor="email" className="block text-xs font-[family-name:var(--font-mono)] text-[#A67C52] mb-2 uppercase tracking-wider">
@@ -61,7 +151,8 @@ export default function SignInPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-[#1A1A1A] border border-[#A67C52]/30 px-4 py-3 text-[#F5F1E8] font-[family-name:var(--font-mono)] text-sm focus:outline-none focus:border-[#D93325] transition-colors placeholder:text-[#6B6660]"
+              disabled={busy}
+              className="w-full bg-[#1A1A1A] border border-[#A67C52]/30 px-4 py-3 text-[#F5F1E8] font-[family-name:var(--font-mono)] text-sm focus:outline-none focus:border-[#D93325] transition-colors placeholder:text-[#6B6660] disabled:opacity-50"
               placeholder="you@example.com"
               autoComplete="email"
             />
@@ -77,7 +168,8 @@ export default function SignInPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-[#1A1A1A] border border-[#A67C52]/30 px-4 py-3 text-[#F5F1E8] font-[family-name:var(--font-mono)] text-sm focus:outline-none focus:border-[#D93325] transition-colors placeholder:text-[#6B6660]"
+              disabled={busy}
+              className="w-full bg-[#1A1A1A] border border-[#A67C52]/30 px-4 py-3 text-[#F5F1E8] font-[family-name:var(--font-mono)] text-sm focus:outline-none focus:border-[#D93325] transition-colors placeholder:text-[#6B6660] disabled:opacity-50"
               placeholder="••••••••"
               autoComplete="current-password"
             />
@@ -91,8 +183,8 @@ export default function SignInPage() {
 
           <button
             type="submit"
-            disabled={loading}
-            className="w-full bg-[#D93325] text-[#0A0A0A] px-6 py-3 font-[family-name:var(--font-bebas)] text-xl tracking-wider hover:bg-[#F5F1E8] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={busy}
+            className="w-full bg-[#D93325] text-[#0A0A0A] px-6 py-3 font-[family-name:var(--font-bebas)] text-xl tracking-wider hover:bg-[#F5F1E8] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#F5F1E8] disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? 'SIGNING IN...' : 'SIGN IN'}
           </button>
