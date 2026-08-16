@@ -1,5 +1,7 @@
-import NextAuth from 'next-auth';
+import NextAuth, { type NextAuthConfig } from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
+import GitHub from 'next-auth/providers/github';
+import Google from 'next-auth/providers/google';
 
 type SessionUser = {
   id: string;
@@ -8,6 +10,75 @@ type SessionUser = {
   tenantId: string;
   role: string;
 };
+
+// Providers are opt-in: the app must boot with no OAuth credentials configured,
+// in which case only the credentials provider is registered.
+function oauthProviders(): NextAuthConfig['providers'] {
+  const providers: NextAuthConfig['providers'] = [];
+
+  if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+    providers.push(
+      Google({
+        clientId: process.env.GOOGLE_CLIENT_ID,
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET
+      })
+    );
+  }
+
+  if (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) {
+    providers.push(
+      GitHub({
+        clientId: process.env.GITHUB_CLIENT_ID,
+        clientSecret: process.env.GITHUB_CLIENT_SECRET
+      })
+    );
+  }
+
+  return providers;
+}
+
+/**
+ * Links an OAuth identity to a local user by email, provisioning the
+ * user/tenant/membership trio on first sign-in (mirrors scripts/seed-bootstrap-user.ts).
+ * Returns null when the identity must not be granted a session.
+ */
+async function linkOrProvisionOAuthUser(rawEmail: string, rawName?: string | null): Promise<SessionUser | null> {
+  // Dynamic imports keep Mongoose (which uses eval/new Function) out of the
+  // Edge-runtime bundle that middleware imports this module into.
+  const [{ connectToDatabase }, { User }, { Tenant }, { Membership }] = await Promise.all([
+    import('@/lib/db/mongodb'),
+    import('@/models/user'),
+    import('@/models/tenant'),
+    import('@/models/membership')
+  ]);
+
+  await connectToDatabase();
+
+  const email = rawEmail.toLowerCase().trim();
+  const name = rawName?.trim().slice(0, 120) || undefined;
+
+  let user = await User.findOne({ email });
+  if (!user) {
+    const tenant = await Tenant.create({ name: name ?? email.slice(0, 120) });
+    user = await User.create({ email, name });
+    await Membership.create({
+      tenantId: tenant._id.toString(),
+      userId: user._id.toString(),
+      role: 'owner'
+    });
+  }
+
+  const membership = await Membership.findOne({ userId: user._id.toString(), role: 'owner' });
+  if (!membership) return null;
+
+  return {
+    id: user._id.toString(),
+    name: user.name ?? undefined,
+    email: user.email,
+    tenantId: membership.tenantId,
+    role: membership.role
+  };
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: Boolean(process.env.AUTH_TRUST_HOST),
@@ -45,9 +116,25 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           role: membership.role
         } as unknown as SessionUser;
       }
-    })
+    }),
+    ...oauthProviders()
   ],
   callbacks: {
+    async signIn({ user, account }) {
+      // Credentials sign-ins already carry the full SessionUser from authorize().
+      if (!account || account.type === 'credentials') return true;
+
+      const email = user.email?.toLowerCase().trim();
+      if (!email) return false;
+
+      const sessionUser = await linkOrProvisionOAuthUser(email, user.name);
+      if (!sessionUser) return false;
+
+      // Without a database adapter, @auth/core hands this exact object to the jwt
+      // callback, so mutating it is how OAuth logins get id/tenantId/role.
+      Object.assign(user, sessionUser);
+      return true;
+    },
     async jwt({ token, user }) {
       if (user) {
         token.id = (user as SessionUser).id;
