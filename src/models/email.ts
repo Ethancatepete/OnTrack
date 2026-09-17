@@ -12,7 +12,11 @@ const emailSchema = new Schema(
     receivedAt: { type: Date, required: true, index: true },
     classification: { type: String, enum: ['IMPORTANT', 'SPAM'], required: true, index: true },
     classificationReason: { type: String, required: true, maxlength: 400 },
-    acknowledgedAt: { type: Date, default: null, index: true }
+    acknowledgedAt: { type: Date, default: null, index: true },
+    // Email RAG: extracted plain-text body (semantically searchable) and the
+    // sync ledger for the Chroma index — null = not yet embedded.
+    bodyText: { type: String, default: '', maxlength: 50000 },
+    indexedAt: { type: Date, default: null, index: true }
   },
   { timestamps: true }
 );

@@ -8,6 +8,7 @@ import { Email } from '@/models/email';
 import { AttentionItem } from '@/models/attention-item';
 import { fetchUnreadEmailsSince, GmailClientError } from '@/connectors/email/gmail-client';
 import { classifyEmail } from '@/connectors/email/classifier';
+import { indexEmails } from '@/features/rag/index-email';
 
 loadEnv();
 connectToDatabase().catch((error) => {
@@ -44,7 +45,7 @@ async function pollForTenant(tenantId: string): Promise<{ ingested: number; erro
 
       const classification = await classifyEmail(email);
 
-      await Email.create({
+      const saved = await Email.create({
         tenantId,
         gmailId: email.gmailId,
         threadId: email.threadId,
@@ -52,12 +53,23 @@ async function pollForTenant(tenantId: string): Promise<{ ingested: number; erro
         senderDomain: email.senderDomain,
         subject: email.subject.slice(0, 500),
         snippet: email.snippet.slice(0, 1000),
+        bodyText: email.bodyText.slice(0, 50000),
         receivedAt: email.receivedAt,
         classification: classification.label,
         classificationReason: classification.reason,
         acknowledgedAt: null
       });
       ingested += 1;
+
+      // Embed into the tenant's Chroma collection — non-blocking: an
+      // Ollama/Chroma failure must never fail the poll. indexedAt stays
+      // null and rag:backfill is the recovery path.
+      void indexEmails(tenantId, [saved]).catch((error) => {
+        console.warn(
+          `[email-poller] tenant=${tenantId} gmailId=${email.gmailId} embedding deferred to rag:backfill`,
+          error
+        );
+      });
     } catch (error) {
       errors += 1;
       console.error(`[email-poller] tenant=${tenantId} gmailId=${email.gmailId} error`, error);

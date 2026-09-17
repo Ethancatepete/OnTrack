@@ -15,7 +15,11 @@ const envSchema = z.object({
   GOOGLE_OAUTH_REDIRECT_URI: z.string().url().optional(),
   GITHUB_CLIENT_ID: z.string().min(1).optional(),
   GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
-  OPENROUTER_API_KEY: z.string().min(1).optional()
+  OPENROUTER_API_KEY: z.string().min(1).optional(),
+  // Email RAG — optional; the rag modules fall back to these defaults:
+  CHROMA_URL: z.string().url().optional(),
+  OLLAMA_BASE_URL: z.string().url().optional(),
+  OLLAMA_EMBED_MODEL: z.string().min(1).optional()
 });
 
 export type Env = z.infer<typeof envSchema>;

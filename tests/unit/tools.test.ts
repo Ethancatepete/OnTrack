@@ -156,17 +156,18 @@ beforeEach(() => {
 });
 
 describe('AGENT_TOOLS registry', () => {
-  test('exposes the six v1 tools with unique names, descriptions, and object schemas', () => {
-    expect(AGENT_TOOLS).toHaveLength(6);
+  test('exposes the seven v1 tools with unique names, descriptions, and object schemas', () => {
+    expect(AGENT_TOOLS).toHaveLength(7);
     expect(AGENT_TOOLS.map((t) => t.name)).toEqual([
       'list_tasks',
       'create_task',
       'complete_task',
       'list_attention_items',
       'get_coding_stats',
-      'list_recent_important_emails'
+      'list_recent_important_emails',
+      'search_emails'
     ]);
-    expect(new Set(AGENT_TOOLS.map((t) => t.name)).size).toBe(6);
+    expect(new Set(AGENT_TOOLS.map((t) => t.name)).size).toBe(7);
     for (const t of AGENT_TOOLS) {
       expect(t.description.length).toBeGreaterThan(10);
       expect(t.parameters).toMatchObject({ type: 'object' });
