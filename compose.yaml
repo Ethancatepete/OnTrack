@@ -21,6 +21,11 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+  chroma:
+    image: chromadb/chroma
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["chroma_data:/chroma/chroma"]
 volumes:
   mongodb_data:
   redis_data:
+  chroma_data:
