@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Attention' },
+  { href: '/chat', label: 'Agent' },
   { href: '/inbox', label: 'Inbox' }
 ] as const;
 
