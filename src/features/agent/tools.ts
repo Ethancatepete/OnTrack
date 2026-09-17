@@ -19,6 +19,8 @@ import {
   fetchMatchedUser
 } from '@/connectors/leetcode/client';
 import { computeStats as computeLeetcodeStats } from '@/connectors/leetcode/stats';
+import { embed } from '@/features/rag/embedder';
+import { queryEmails } from '@/features/rag/chroma-client';
 import type { AgentTool } from './agent-types';
 
 /**
@@ -253,11 +255,58 @@ const listRecentImportantEmails: AgentTool = {
   }
 };
 
+const searchEmailsArgs = z.object({
+  query: z.string().trim().min(1)
+});
+
+/** First 200 chars of a Chroma document's body — everything after the
+ * subject line the document was built from, whitespace-normalized. */
+function excerptAfterSubject(document: string, subject: string): string {
+  const prefix = `${subject}\n\n`;
+  const body = document.startsWith(prefix) ? document.slice(prefix.length) : '';
+  return body.replace(/\s+/g, ' ').trim().slice(0, 200);
+}
+
+const searchEmails: AgentTool = {
+  name: 'search_emails',
+  description:
+    "Semantic search over the user's stored email bodies — matching by meaning, not keywords. Use for questions like 'what did the professor say about the deadline?'. Returns up to 5 matches as {subject, sender, receivedAt, excerpt}.",
+  parameters: {
+    type: 'object',
+    properties: {
+      query: {
+        type: 'string',
+        minLength: 1,
+        description: 'What to look for in the emails, phrased naturally — the query is embedded, not keyword-matched.'
+      }
+    },
+    required: ['query']
+  },
+  execute: async (rawArgs, actor) => {
+    const args = searchEmailsArgs.parse(rawArgs);
+    try {
+      const [embedding] = await embed([args.query]);
+      const matches = await queryEmails(actor.tenantId, embedding, 5);
+      return matches.map((m) => ({
+        subject: m.metadata.subject,
+        sender: m.metadata.sender,
+        receivedAt: m.metadata.receivedAt,
+        excerpt: excerptAfterSubject(m.document, m.metadata.subject)
+      }));
+    } catch (error) {
+      // Never throw past the tool boundary — the loop turns this string
+      // into an error tool result the model can recover from.
+      return `Email search unavailable: ${error instanceof Error ? error.message : 'unknown error'}`;
+    }
+  }
+};
+
 export const AGENT_TOOLS: AgentTool[] = [
   listTasks,
   createTask,
   completeTask,
   listAttentionItems,
   getCodingStats,
-  listRecentImportantEmails
+  listRecentImportantEmails,
+  searchEmails
 ];

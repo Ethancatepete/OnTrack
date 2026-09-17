@@ -3,7 +3,7 @@ import { ChatMessage } from '@/models/chat-message';
 import type { Actor } from '@/lib/auth/authorization';
 import { AGENT_TOOLS } from './tools';
 
-const MODEL = 'meta-llama/llama-3.3-70b-instruct:free';
+const MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const MAX_ITERATIONS = 8; // guard against runaway tool loops
 const HISTORY_LIMIT = 50;
