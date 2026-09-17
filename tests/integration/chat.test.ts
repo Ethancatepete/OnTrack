@@ -143,7 +143,7 @@ describe('GET /api/chat', () => {
 describe('POST /api/chat', () => {
   test('persists the full tool exchange and returns the reply', async () => {
     fetchMock
-      .mockResolvedValueOnce(toolCallResponse('call-1', 'list_tasks', {}))
+      .mockResolvedValueOnce(toolCallResponse('call-1', 'list_tasks', { status: 'open' }))
       .mockResolvedValueOnce(textResponse('All clear'));
 
     const response = await POST(chatRequest({ message: 'What is on my plate?' }));
@@ -151,7 +151,7 @@ describe('POST /api/chat', () => {
 
     expect(response.status).toBe(200);
     expect(body.reply).toBe('All clear');
-    expect(body.toolCalls).toEqual([{ name: 'list_tasks', args: {}, ok: true }]);
+    expect(body.toolCalls).toEqual([{ name: 'list_tasks', args: { status: 'open' }, ok: true }]);
 
     // The whole exchange is persisted in the database, in insertion order:
     // the question, the (empty) tool request, the tool result, the answer.
@@ -161,13 +161,43 @@ describe('POST /api/chat', () => {
     expect(docs.map((d) => d.role)).toEqual(['user', 'assistant', 'tool', 'assistant']);
     expect(docs[0].content).toBe('What is on my plate?');
     expect(docs[1].content).toBe('');
-    expect(docs[1].toolCalls).toEqual([{ id: 'call-1', name: 'list_tasks', args: {} }]);
+    expect(docs[1].toolCalls).toEqual([
+      { id: 'call-1', name: 'list_tasks', args: { status: 'open' } }
+    ]);
     expect(docs[2].toolName).toBe('list_tasks');
     expect(docs[2].toolCallId).toBe('call-1');
     // The real list_tasks executor ran against the (empty) tenant task list.
     expect(docs[2].content).toBe('[]');
     expect(docs[3].content).toBe('All clear');
     expect(docs.every((d) => d.tenantId === 'chat-tenant-a')).toBe(true);
+  });
+
+  test('replays a persisted tool exchange into the next turn, including empty args', async () => {
+    // Empty args are the awkward case: Mongoose's minimize behavior strips
+    // `args: {}` from the persisted tool request, so the next turn must
+    // still be able to rebuild a valid `arguments` JSON string from it.
+    fetchMock
+      .mockResolvedValueOnce(toolCallResponse('call-1', 'list_tasks', {}))
+      .mockResolvedValueOnce(textResponse('All clear'))
+      .mockResolvedValueOnce(textResponse('Second answer'));
+
+    await POST(chatRequest({ message: 'What is on my plate?' }));
+    const response = await POST(chatRequest({ message: 'And now?' }));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.reply).toBe('Second answer');
+
+    // The second turn's single model call is the third fetch overall; its
+    // body replays the full persisted exchange, oldest first.
+    const turnTwoBody = JSON.parse(fetchMock.mock.calls[2][1].body);
+    const roles = turnTwoBody.messages.map((m: { role: string }) => m.role);
+    expect(roles).toEqual(['system', 'user', 'assistant', 'tool', 'assistant', 'user']);
+    const toolRequest = turnTwoBody.messages[2];
+    expect(toolRequest.tool_calls[0].function.name).toBe('list_tasks');
+    expect(typeof toolRequest.tool_calls[0].function.arguments).toBe('string');
+    expect(JSON.parse(toolRequest.tool_calls[0].function.arguments)).toEqual({});
+    expect(turnTwoBody.messages[3].tool_call_id).toBe('call-1');
   });
 
   test('persists a plain question and answer without tool rows', async () => {
