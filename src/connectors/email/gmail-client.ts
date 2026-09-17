@@ -11,6 +11,7 @@ export type FetchedEmail = {
   senderDomain: string;
   subject: string;
   snippet: string;
+  bodyText: string;
   receivedAt: Date;
 };
 
@@ -60,6 +61,53 @@ function parseSender(from: string): { sender: string; senderDomain: string } {
   return { sender: address, senderDomain: domain };
 }
 
+const BODY_TEXT_CAP = 50000;
+
+function decodePartData(data: string | undefined | null): string {
+  // Gmail sends part body data as base64url, which Node's 'base64' decoder accepts.
+  if (!data) return '';
+  try {
+    return Buffer.from(data, 'base64').toString('utf8');
+  } catch {
+    return '';
+  }
+}
+
+/** Depth-first walk of the MIME tree, collecting decoded text/plain and
+ * text/html part contents in document order. */
+function collectBodyParts(
+  part: gmail_v1.Schema$MessagePart | undefined,
+  plain: string[],
+  html: string[]
+): void {
+  if (!part) return;
+  const text = decodePartData(part.body?.data);
+  if (text) {
+    if (part.mimeType === 'text/plain') plain.push(text);
+    else if (part.mimeType === 'text/html') html.push(text);
+  }
+  for (const child of part.parts ?? []) collectBodyParts(child, plain, html);
+}
+
+/**
+ * Extract readable body text from a Gmail message payload. Prefers the first
+ * text/plain part (depth-first); falls back to the first text/html part with
+ * tags stripped and whitespace collapsed. Returns '' when nothing is found.
+ * Capped at 50k chars to match the Email.bodyText maxlength.
+ */
+export function extractBodyText(payload: gmail_v1.Schema$Message['payload']): string {
+  if (!payload) return '';
+  const plain: string[] = [];
+  const html: string[] = [];
+  collectBodyParts(payload, plain, html);
+
+  let text = plain[0];
+  if (text === undefined) {
+    text = html[0]?.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() ?? '';
+  }
+  return text.slice(0, BODY_TEXT_CAP);
+}
+
 export async function fetchUnreadEmailsSince(tenantId: string, sinceMs: number): Promise<FetchedEmail[]> {
   const gmail = await getAuthenticatedClient(tenantId);
   const query = `after:${Math.floor(sinceMs / 1000)}`;
@@ -80,11 +128,12 @@ export async function fetchUnreadEmailsSince(tenantId: string, sinceMs: number):
   const results = await Promise.allSettled(
     messages.map(async (m) => {
       if (!m.id) return null;
+      // format 'full' returns the MIME payload (body parts) at the same
+      // per-message quota cost as the old 'metadata' calls.
       const full = await gmail.users.messages.get({
         userId: 'me',
         id: m.id,
-        format: 'metadata',
-        metadataHeaders: ['From', 'Subject', 'Date']
+        format: 'full'
       });
       const { sender, senderDomain } = parseSender(extractHeader(full.data, 'From'));
       const subject = extractHeader(full.data, 'Subject') || '(no subject)';
@@ -97,6 +146,7 @@ export async function fetchUnreadEmailsSince(tenantId: string, sinceMs: number):
         senderDomain,
         subject,
         snippet: full.data.snippet ?? '',
+        bodyText: extractBodyText(full.data.payload),
         receivedAt: new Date(internalDate)
       } satisfies FetchedEmail;
     })
